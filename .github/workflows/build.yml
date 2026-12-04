@@ -1,0 +1,683 @@
+name: Build APK
+on:
+  push:
+    branches: ["**"]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: android-actions/setup-android@v3
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.7
+      - name: Create project files
+        run: |
+          mkdir -p app/src/main/java/com/example/livelocmock
+          cat > settings.gradle.kts <<'__EOF__'
+          pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
+          dependencyResolutionManagement { repositories { google(); mavenCentral() } }
+          rootProject.name = "LiveLocMock"
+          include(":app")
+          __EOF__
+          cat > build.gradle.kts <<'__EOF__'
+          plugins {
+              id("com.android.application") version "8.5.2" apply false
+              id("org.jetbrains.kotlin.android") version "1.9.24" apply false
+          }
+          __EOF__
+          cat > gradle.properties <<'__EOF__'
+          android.useAndroidX=true
+          __EOF__
+          cat > app/build.gradle.kts <<'__EOF__'
+          plugins {
+              id("com.android.application")
+              id("org.jetbrains.kotlin.android")
+          }
+          android {
+              namespace = "com.example.livelocmock"
+              compileSdk = 34
+              defaultConfig {
+                  applicationId = "com.example.livelocmock"
+                  minSdk = 26
+                  targetSdk = 34
+                  versionCode = 1
+                  versionName = "1.0"
+              }
+              compileOptions {
+                  sourceCompatibility = JavaVersion.VERSION_17
+                  targetCompatibility = JavaVersion.VERSION_17
+              }
+              kotlinOptions { jvmTarget = "17" }
+              lint { abortOnError = false; checkReleaseBuilds = false }
+          }
+          __EOF__
+          cat > app/src/main/AndroidManifest.xml <<'__EOF__'
+          <?xml version="1.0" encoding="utf-8"?>
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+              <uses-permission android:name="android.permission.INTERNET" />
+              <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+              <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+              <uses-permission android:name="android.permission.ACCESS_MOCK_LOCATION" />
+              <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+              <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
+              <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+              <application
+                  android:label="LiveLoc Mock"
+                  android:theme="@android:style/Theme.DeviceDefault.Light">
+                  <activity android:name=".MainActivity" android:exported="true">
+                      <intent-filter>
+                          <action android:name="android.intent.action.MAIN" />
+                          <category android:name="android.intent.category.LAUNCHER" />
+                      </intent-filter>
+                  </activity>
+                  <service
+                      android:name=".MockService"
+                      android:exported="false"
+                      android:foregroundServiceType="location" />
+              </application>
+          </manifest>
+          __EOF__
+          cat > app/src/main/java/com/example/livelocmock/MainActivity.kt <<'__EOF__'
+          package com.example.livelocmock
+
+          import android.Manifest
+          import android.app.Activity
+          import android.content.Context
+          import android.content.Intent
+          import android.location.Geocoder
+          import android.location.LocationManager
+          import android.os.Bundle
+          import android.provider.Settings
+          import android.text.InputType
+          import android.widget.Button
+          import android.widget.EditText
+          import android.widget.LinearLayout
+          import android.widget.ScrollView
+          import android.widget.TextView
+          import android.widget.Toast
+
+          class MainActivity : Activity() {
+              private val prefs by lazy { getSharedPreferences("places", Context.MODE_PRIVATE) }
+              private lateinit var lat: EditText
+              private lateinit var lon: EditText
+              private lateinit var name: EditText
+              private lateinit var list: LinearLayout
+              private lateinit var status: TextView
+
+              override fun onCreate(savedInstanceState: Bundle?) {
+                  super.onCreate(savedInstanceState)
+                  requestPermissions(
+                      arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.POST_NOTIFICATIONS), 1
+                  )
+                  val num = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL or InputType.TYPE_NUMBER_FLAG_SIGNED
+
+                  status = TextView(this).apply { textSize = 16f; text = "Stato: posizione reale" }
+                  val search = EditText(this).apply { hint = "Cerca indirizzo o citta'" }
+                  val searchBtn = Button(this).apply { text = "Cerca" }
+                  lat = EditText(this).apply { hint = "Latitudine"; inputType = num }
+                  lon = EditText(this).apply { hint = "Longitudine"; inputType = num }
+                  val here = Button(this).apply { text = "Usa la mia posizione attuale" }
+                  val go = Button(this).apply { text = "Teleport me here" }
+                  val stop = Button(this).apply { text = "Real location (stop)" }
+                  name = EditText(this).apply { hint = "Nome posto (es. Casa)" }
+                  val save = Button(this).apply { text = "Salva questo posto" }
+                  val dev = Button(this).apply { text = "Opzioni sviluppatore" }
+                  list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+
+                  searchBtn.setOnClickListener {
+                      val q = search.text.toString()
+                      if (q.isNotBlank()) Thread {
+                          try {
+                              @Suppress("DEPRECATION")
+                              val r = Geocoder(this).getFromLocationName(q, 1)
+                              runOnUiThread {
+                                  if (r.isNullOrEmpty()) toast("Nessun risultato")
+                                  else { lat.setText(r[0].latitude.toString()); lon.setText(r[0].longitude.toString()) }
+                              }
+                          } catch (e: Exception) { runOnUiThread { toast("Ricerca non disponibile") } }
+                      }.start()
+                  }
+                  here.setOnClickListener {
+                      try {
+                          val lm = getSystemService(LOCATION_SERVICE) as LocationManager
+                          val l = listOf("gps", "network", "passive").mapNotNull { lm.getLastKnownLocation(it) }
+                              .maxByOrNull { it.time }
+                          if (l == null) toast("Posizione non disponibile") else {
+                              lat.setText(l.latitude.toString()); lon.setText(l.longitude.toString())
+                          }
+                      } catch (e: SecurityException) { toast("Serve il permesso posizione") }
+                  }
+                  go.setOnClickListener { teleport(lat.text.toString().toDoubleOrNull(), lon.text.toString().toDoubleOrNull(), "") }
+                  stop.setOnClickListener {
+                      startService(Intent(this, MockService::class.java).setAction("STOP"))
+                      status.text = "Stato: posizione reale"
+                  }
+                  save.setOnClickListener {
+                      val n = name.text.toString().trim()
+                      val la = lat.text.toString().toDoubleOrNull()
+                      val lo = lon.text.toString().toDoubleOrNull()
+                      if (n.isEmpty() || la == null || lo == null) toast("Inserisci nome e coordinate")
+                      else { prefs.edit().putString(n, "$la,$lo").apply(); name.setText(""); refresh() }
+                  }
+                  dev.setOnClickListener { startActivity(Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS)) }
+
+                  val root = LinearLayout(this).apply {
+                      orientation = LinearLayout.VERTICAL
+                      setPadding(40, 40, 40, 40)
+                      listOf(
+                          status, search, searchBtn, lat, lon, here, go, stop,
+                          TextView(this@MainActivity).apply { text = "\nPosti salvati (tap = vai, tieni premuto = elimina)" },
+                          list, name, save, dev
+                      ).forEach { addView(it) }
+                  }
+                  setContentView(ScrollView(this).apply { addView(root) })
+                  refresh()
+              }
+
+              private fun refresh() {
+                  list.removeAllViews()
+                  prefs.all.keys.sorted().forEach { n ->
+                      val (la, lo) = (prefs.getString(n, "0,0") ?: "0,0").split(",").map { it.toDouble() }
+                      list.addView(Button(this).apply {
+                          text = n
+                          setOnClickListener { lat.setText(la.toString()); lon.setText(lo.toString()); teleport(la, lo, n) }
+                          setOnLongClickListener { prefs.edit().remove(n).apply(); refresh(); true }
+                      })
+                  }
+              }
+
+              private fun teleport(la: Double?, lo: Double?, label: String) {
+                  if (la == null || lo == null || la !in -90.0..90.0 || lo !in -180.0..180.0) {
+                      toast("Coordinate non valide"); return
+                  }
+                  startForegroundService(Intent(this, MockService::class.java).putExtra("lat", la).putExtra("lon", lo))
+                  status.text = "Stato: fittizia" + (if (label.isNotEmpty()) " ($label)" else "") + " %.5f, %.5f".format(la, lo)
+              }
+
+              private fun toast(m: String) = Toast.makeText(this, m, Toast.LENGTH_SHORT).show()
+          }
+          __EOF__
+          cat > app/src/main/java/com/example/livelocmock/MockService.kt <<'__EOF__'
+          package com.example.livelocmock
+
+          import android.app.Notification
+          import android.app.NotificationChannel
+          import android.app.NotificationManager
+          import android.app.Service
+          import android.content.Intent
+          import android.content.pm.ServiceInfo
+          import android.location.Criteria
+          import android.location.Location
+          import android.location.LocationManager
+          import android.os.Build
+          import android.os.Handler
+          import android.os.IBinder
+          import android.os.Looper
+          import android.os.SystemClock
+          import android.widget.Toast
+
+          class MockService : Service() {
+              private val handler = Handler(Looper.getMainLooper())
+              private val providers = listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER)
+              private lateinit var lm: LocationManager
+              private var lat = 0.0
+              private var lon = 0.0
+              private var running = false
+
+              private val tick = object : Runnable {
+                  override fun run() {
+                      try {
+                          push()
+                          handler.postDelayed(this, 1000)
+                      } catch (e: SecurityException) {
+                          Toast.makeText(
+                              this@MockService,
+                              "Imposta LiveLoc Mock come app per posizione fittizia nelle Opzioni sviluppatore",
+                              Toast.LENGTH_LONG
+                          ).show()
+                          stopSelf()
+                      }
+                  }
+              }
+
+              override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+                  if (intent == null || intent.action == "STOP") {
+                      stopSelf()
+                      return START_NOT_STICKY
+                  }
+                  lat = intent.getDoubleExtra("lat", 0.0)
+                  lon = intent.getDoubleExtra("lon", 0.0)
+                  try {
+                      startAsForeground()
+                  } catch (e: Exception) {
+                      Toast.makeText(this, "Concedi il permesso posizione all'app", Toast.LENGTH_LONG).show()
+                      stopSelf()
+                      return START_NOT_STICKY
+                  }
+                  if (!running) {
+                      running = true
+                      lm = getSystemService(LOCATION_SERVICE) as LocationManager
+                      try {
+                          for (p in providers) {
+                              try { lm.removeTestProvider(p) } catch (_: Exception) {}
+                              lm.addTestProvider(
+                                  p, false, false, false, false, true, true, true,
+                                  Criteria.POWER_LOW, Criteria.ACCURACY_FINE
+                              )
+                              lm.setTestProviderEnabled(p, true)
+                          }
+                      } catch (e: SecurityException) {
+                          tick.run()
+                          return START_NOT_STICKY
+                      }
+                      handler.post(tick)
+                  }
+                  return START_NOT_STICKY
+              }
+
+              private fun push() {
+                  for (p in providers) {
+                      val l = Location(p).apply {
+                          latitude = lat
+                          longitude = lon
+                          accuracy = 5f
+                          altitude = 10.0
+                          time = System.currentTimeMillis()
+                          elapsedRealtimeNanos = SystemClock.elapsedRealtimeNanos()
+                      }
+                      lm.setTestProviderLocation(p, l)
+                  }
+              }
+
+              private fun startAsForeground() {
+                  val nm = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
+                  nm.createNotificationChannel(
+                      NotificationChannel("mock", "Posizione fittizia", NotificationManager.IMPORTANCE_LOW)
+                  )
+                  val n: Notification = Notification.Builder(this, "mock")
+                      .setContentTitle("LiveLoc Mock attivo")
+                      .setContentText("%.5f, %.5f".format(lat, lon))
+                      .setSmallIcon(android.R.drawable.ic_menu_mylocation)
+                      .build()
+                  if (Build.VERSION.SDK_INT >= 29) {
+                      startForeground(1, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION)
+                  } else {
+                      startForeground(1, n)
+                  }
+              }
+
+              override fun onDestroy() {
+                  handler.removeCallbacks(tick)
+                  if (running) {
+                      for (p in providers) {
+                          try { lm.removeTestProvider(p) } catch (_: Exception) {}
+                      }
+                  }
+                  running = false
+                  super.onDestroy()
+              }
+
+              override fun onBind(intent: Intent?): IBinder? = null
+          }
+          __EOF__
+      - name: Build
+        run: gradle assembleDebug --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: LiveLocMock-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ github.run_number }}
+          name: LiveLoc Mock v${{ github.run_number }}
+          files: app/build/outputs/apk/debug/app-debug.apkname: Build APK
+on:
+  push:
+    branches: ["**"]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: android-actions/setup-android@v3
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.7
+      - name: Create project files
+        run: |
+          mkdir -p app/src/main/java/com/example/livelocmock
+          cat > settings.gradle.kts <<'__EOF__'
+          pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
+          dependencyResolutionManagement { repositories { google(); mavenCentral() } }
+          rootProject.name = "LiveLocMock"
+          include(":app")
+          __EOF__
+          cat > build.gradle.kts <<'__EOF__'
+          plugins {
+              id("com.android.application") version "8.5.2" apply false
+              id("org.jetbrains.kotlin.android") version "1.9.24" apply false
+          }
+          __EOF__
+          cat > gradle.properties <<'__EOF__'
+          android.useAndroidX=true
+          __EOF__
+          cat > app/build.gradle.kts <<'__EOF__'
+          plugins {
+              id("com.android.application")
+              id("org.jetbrains.kotlin.android")
+          }
+          android {
+              namespace = "com.example.livelocmock"
+              compileSdk = 34
+              defaultConfig {
+                  applicationId = "com.example.livelocmock"
+                  minSdk = 26
+                  targetSdk = 34
+                  versionCode = 1
+                  versionName = "1.0"
+              }
+              compileOptions {
+                  sourceCompatibility = JavaVersion.VERSION_17
+                  targetCompatibility = JavaVersion.VERSION_17
+              }
+              kotlinOptions { jvmTarget = "17" }
+              lint { abortOnError = false; checkReleaseBuilds = false }
+          }
+          __EOF__
+          cat > app/src/main/AndroidManifest.xml <<'__EOF__'
+          <?xml version="1.0" encoding="utf-8"?>
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+              <uses-permission android:name="android.permission.INTERNET" />
+              <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+              <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+              <uses-permission android:name="android.permission.ACCESS_MOCK_LOCATION" />
+              <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+              <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
+              <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+              <application
+                  android:label="LiveLoc Mock"
+                  android:theme="@android:style/Theme.DeviceDefault.Light">
+                  <activity android:name=".MainActivity" android:exported="true">
+                      <intent-filter>
+                          <action android:name="android.intent.action.MAIN" />
+                          <category android:name="android.intent.category.LAUNCHER" />
+                      </intent-filter>
+                  </activity>
+                  <service
+                      android:name=".MockService"
+                      android:exported="false"
+                      android:foregroundServiceType="location" />
+              </application>
+          </manifest>
+          __EOF__
+          cat > app/src/main/java/com/example/livelocmock/MainActivity.kt <<'__EOF__'
+          package com.example.livelocmock
+
+          import android.Manifest
+          import android.app.Activity
+          import android.content.Context
+          import android.content.Intent
+          import android.location.Geocoder
+          import android.location.LocationManager
+          import android.os.Bundle
+          import android.provider.Settings
+          import android.text.InputType
+          import android.widget.Button
+          import android.widget.EditText
+          import android.widget.LinearLayout
+          import android.widget.ScrollView
+          import android.widget.TextView
+          import android.widget.Toast
+
+          class MainActivity : Activity() {
+              private val prefs by lazy { getSharedPreferences("places", Context.MODE_PRIVATE) }
+              private lateinit var lat: EditText
+              private lateinit var lon: EditText
+              private lateinit var name: EditText
+              private lateinit var list: LinearLayout
+              private lateinit var status: TextView
+
+              override fun onCreate(savedInstanceState: Bundle?) {
+                  super.onCreate(savedInstanceState)
+                  requestPermissions(
+                      arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.POST_NOTIFICATIONS), 1
+                  )
+                  val num = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL or InputType.TYPE_NUMBER_FLAG_SIGNED
+
+                  status = TextView(this).apply { textSize = 16f; text = "Stato: posizione reale" }
+                  val search = EditText(this).apply { hint = "Cerca indirizzo o citta'" }
+                  val searchBtn = Button(this).apply { text = "Cerca" }
+                  lat = EditText(this).apply { hint = "Latitudine"; inputType = num }
+                  lon = EditText(this).apply { hint = "Longitudine"; inputType = num }
+                  val here = Button(this).apply { text = "Usa la mia posizione attuale" }
+                  val go = Button(this).apply { text = "Teleport me here" }
+                  val stop = Button(this).apply { text = "Real location (stop)" }
+                  name = EditText(this).apply { hint = "Nome posto (es. Casa)" }
+                  val save = Button(this).apply { text = "Salva questo posto" }
+                  val dev = Button(this).apply { text = "Opzioni sviluppatore" }
+                  list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+
+                  searchBtn.setOnClickListener {
+                      val q = search.text.toString()
+                      if (q.isNotBlank()) Thread {
+                          try {
+                              @Suppress("DEPRECATION")
+                              val r = Geocoder(this).getFromLocationName(q, 1)
+                              runOnUiThread {
+                                  if (r.isNullOrEmpty()) toast("Nessun risultato")
+                                  else { lat.setText(r[0].latitude.toString()); lon.setText(r[0].longitude.toString()) }
+                              }
+                          } catch (e: Exception) { runOnUiThread { toast("Ricerca non disponibile") } }
+                      }.start()
+                  }
+                  here.setOnClickListener {
+                      try {
+                          val lm = getSystemService(LOCATION_SERVICE) as LocationManager
+                          val l = listOf("gps", "network", "passive").mapNotNull { lm.getLastKnownLocation(it) }
+                              .maxByOrNull { it.time }
+                          if (l == null) toast("Posizione non disponibile") else {
+                              lat.setText(l.latitude.toString()); lon.setText(l.longitude.toString())
+                          }
+                      } catch (e: SecurityException) { toast("Serve il permesso posizione") }
+                  }
+                  go.setOnClickListener { teleport(lat.text.toString().toDoubleOrNull(), lon.text.toString().toDoubleOrNull(), "") }
+                  stop.setOnClickListener {
+                      startService(Intent(this, MockService::class.java).setAction("STOP"))
+                      status.text = "Stato: posizione reale"
+                  }
+                  save.setOnClickListener {
+                      val n = name.text.toString().trim()
+                      val la = lat.text.toString().toDoubleOrNull()
+                      val lo = lon.text.toString().toDoubleOrNull()
+                      if (n.isEmpty() || la == null || lo == null) toast("Inserisci nome e coordinate")
+                      else { prefs.edit().putString(n, "$la,$lo").apply(); name.setText(""); refresh() }
+                  }
+                  dev.setOnClickListener { startActivity(Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS)) }
+
+                  val root = LinearLayout(this).apply {
+                      orientation = LinearLayout.VERTICAL
+                      setPadding(40, 40, 40, 40)
+                      listOf(
+                          status, search, searchBtn, lat, lon, here, go, stop,
+                          TextView(this@MainActivity).apply { text = "\nPosti salvati (tap = vai, tieni premuto = elimina)" },
+                          list, name, save, dev
+                      ).forEach { addView(it) }
+                  }
+                  setContentView(ScrollView(this).apply { addView(root) })
+                  refresh()
+              }
+
+              private fun refresh() {
+                  list.removeAllViews()
+                  prefs.all.keys.sorted().forEach { n ->
+                      val (la, lo) = (prefs.getString(n, "0,0") ?: "0,0").split(",").map { it.toDouble() }
+                      list.addView(Button(this).apply {
+                          text = n
+                          setOnClickListener { lat.setText(la.toString()); lon.setText(lo.toString()); teleport(la, lo, n) }
+                          setOnLongClickListener { prefs.edit().remove(n).apply(); refresh(); true }
+                      })
+                  }
+              }
+
+              private fun teleport(la: Double?, lo: Double?, label: String) {
+                  if (la == null || lo == null || la !in -90.0..90.0 || lo !in -180.0..180.0) {
+                      toast("Coordinate non valide"); return
+                  }
+                  startForegroundService(Intent(this, MockService::class.java).putExtra("lat", la).putExtra("lon", lo))
+                  status.text = "Stato: fittizia" + (if (label.isNotEmpty()) " ($label)" else "") + " %.5f, %.5f".format(la, lo)
+              }
+
+              private fun toast(m: String) = Toast.makeText(this, m, Toast.LENGTH_SHORT).show()
+          }
+          __EOF__
+          cat > app/src/main/java/com/example/livelocmock/MockService.kt <<'__EOF__'
+          package com.example.livelocmock
+
+          import android.app.Notification
+          import android.app.NotificationChannel
+          import android.app.NotificationManager
+          import android.app.Service
+          import android.content.Intent
+          import android.content.pm.ServiceInfo
+          import android.location.Criteria
+          import android.location.Location
+          import android.location.LocationManager
+          import android.os.Build
+          import android.os.Handler
+          import android.os.IBinder
+          import android.os.Looper
+          import android.os.SystemClock
+          import android.widget.Toast
+
+          class MockService : Service() {
+              private val handler = Handler(Looper.getMainLooper())
+              private val providers = listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER)
+              private lateinit var lm: LocationManager
+              private var lat = 0.0
+              private var lon = 0.0
+              private var running = false
+
+              private val tick = object : Runnable {
+                  override fun run() {
+                      try {
+                          push()
+                          handler.postDelayed(this, 1000)
+                      } catch (e: SecurityException) {
+                          Toast.makeText(
+                              this@MockService,
+                              "Imposta LiveLoc Mock come app per posizione fittizia nelle Opzioni sviluppatore",
+                              Toast.LENGTH_LONG
+                          ).show()
+                          stopSelf()
+                      }
+                  }
+              }
+
+              override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+                  if (intent == null || intent.action == "STOP") {
+                      stopSelf()
+                      return START_NOT_STICKY
+                  }
+                  lat = intent.getDoubleExtra("lat", 0.0)
+                  lon = intent.getDoubleExtra("lon", 0.0)
+                  try {
+                      startAsForeground()
+                  } catch (e: Exception) {
+                      Toast.makeText(this, "Concedi il permesso posizione all'app", Toast.LENGTH_LONG).show()
+                      stopSelf()
+                      return START_NOT_STICKY
+                  }
+                  if (!running) {
+                      running = true
+                      lm = getSystemService(LOCATION_SERVICE) as LocationManager
+                      try {
+                          for (p in providers) {
+                              try { lm.removeTestProvider(p) } catch (_: Exception) {}
+                              lm.addTestProvider(
+                                  p, false, false, false, false, true, true, true,
+                                  Criteria.POWER_LOW, Criteria.ACCURACY_FINE
+                              )
+                              lm.setTestProviderEnabled(p, true)
+                          }
+                      } catch (e: SecurityException) {
+                          tick.run()
+                          return START_NOT_STICKY
+                      }
+                      handler.post(tick)
+                  }
+                  return START_NOT_STICKY
+              }
+
+              private fun push() {
+                  for (p in providers) {
+                      val l = Location(p).apply {
+                          latitude = lat
+                          longitude = lon
+                          accuracy = 5f
+                          altitude = 10.0
+                          time = System.currentTimeMillis()
+                          elapsedRealtimeNanos = SystemClock.elapsedRealtimeNanos()
+                      }
+                      lm.setTestProviderLocation(p, l)
+                  }
+              }
+
+              private fun startAsForeground() {
+                  val nm = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
+                  nm.createNotificationChannel(
+                      NotificationChannel("mock", "Posizione fittizia", NotificationManager.IMPORTANCE_LOW)
+                  )
+                  val n: Notification = Notification.Builder(this, "mock")
+                      .setContentTitle("LiveLoc Mock attivo")
+                      .setContentText("%.5f, %.5f".format(lat, lon))
+                      .setSmallIcon(android.R.drawable.ic_menu_mylocation)
+                      .build()
+                  if (Build.VERSION.SDK_INT >= 29) {
+                      startForeground(1, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION)
+                  } else {
+                      startForeground(1, n)
+                  }
+              }
+
+              override fun onDestroy() {
+                  handler.removeCallbacks(tick)
+                  if (running) {
+                      for (p in providers) {
+                          try { lm.removeTestProvider(p) } catch (_: Exception) {}
+                      }
+                  }
+                  running = false
+                  super.onDestroy()
+              }
+
+              override fun onBind(intent: Intent?): IBinder? = null
+          }
+          __EOF__
+      - name: Build
+        run: gradle assembleDebug --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: LiveLocMock-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ github.run_number }}
+          name: LiveLoc Mock v${{ github.run_number }}
+          files: app/build/outputs/apk/debug/app-debug.apk

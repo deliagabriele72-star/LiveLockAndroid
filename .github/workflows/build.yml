@@ -21,7 +21,7 @@ jobs:
           gradle-version: 8.7
       - name: Create project files
         run: |
-          mkdir -p app/src/main/java/com/example/livelocmock
+          mkdir -p app/src/main/java/com/example/livelocmock app/src/main/assets
           cat > settings.gradle.kts <<'__EOF__'
           pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
           dependencyResolutionManagement { repositories { google(); mavenCentral() } }
@@ -73,8 +73,12 @@ jobs:
 
               <application
                   android:label="LiveLoc Mock"
-                  android:theme="@android:style/Theme.DeviceDefault.Light">
-                  <activity android:name=".MainActivity" android:exported="true">
+                  android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
+                  <activity
+                      android:name=".MainActivity"
+                      android:exported="true"
+                      android:screenOrientation="portrait"
+                      android:windowSoftInputMode="adjustResize">
                       <intent-filter>
                           <action android:name="android.intent.action.MAIN" />
                           <category android:name="android.intent.category.LAUNCHER" />
@@ -91,120 +95,127 @@ jobs:
           package com.example.livelocmock
 
           import android.Manifest
+          import android.annotation.SuppressLint
           import android.app.Activity
           import android.content.Context
           import android.content.Intent
-          import android.location.Geocoder
+          import android.graphics.Color
           import android.location.LocationManager
           import android.os.Bundle
           import android.provider.Settings
-          import android.text.InputType
-          import android.widget.Button
-          import android.widget.EditText
-          import android.widget.LinearLayout
-          import android.widget.ScrollView
-          import android.widget.TextView
-          import android.widget.Toast
+          import android.webkit.JavascriptInterface
+          import android.webkit.WebChromeClient
+          import android.webkit.WebView
+          import android.webkit.WebViewClient
+          import org.json.JSONArray
+          import org.json.JSONObject
 
           class MainActivity : Activity() {
-              private val prefs by lazy { getSharedPreferences("places", Context.MODE_PRIVATE) }
-              private lateinit var lat: EditText
-              private lateinit var lon: EditText
-              private lateinit var name: EditText
-              private lateinit var list: LinearLayout
-              private lateinit var status: TextView
+              private lateinit var web: WebView
 
+              @SuppressLint("SetJavaScriptEnabled")
               override fun onCreate(savedInstanceState: Bundle?) {
                   super.onCreate(savedInstanceState)
                   requestPermissions(
                       arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.POST_NOTIFICATIONS), 1
                   )
-                  val num = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL or InputType.TYPE_NUMBER_FLAG_SIGNED
+                  val bg = Color.parseColor("#0E0E11")
+                  window.statusBarColor = bg
+                  window.navigationBarColor = bg
+                  web = WebView(this)
+                  web.setBackgroundColor(bg)
+                  web.settings.javaScriptEnabled = true
+                  web.settings.domStorageEnabled = true
+                  web.webChromeClient = WebChromeClient()
+                  web.webViewClient = WebViewClient()
+                  web.addJavascriptInterface(Bridge(), "Android")
+                  setContentView(web)
+                  val html = assets.open("index.html").bufferedReader().use { it.readText() }
+                  web.loadDataWithBaseURL("https://livelocmock.local/", html, "text/html", "utf-8", null)
+              }
 
-                  status = TextView(this).apply { textSize = 16f; text = "Stato: posizione reale" }
-                  val search = EditText(this).apply { hint = "Cerca indirizzo o citta'" }
-                  val searchBtn = Button(this).apply { text = "Cerca" }
-                  lat = EditText(this).apply { hint = "Latitudine"; inputType = num }
-                  lon = EditText(this).apply { hint = "Longitudine"; inputType = num }
-                  val here = Button(this).apply { text = "Usa la mia posizione attuale" }
-                  val go = Button(this).apply { text = "Teleport me here" }
-                  val stop = Button(this).apply { text = "Real location (stop)" }
-                  name = EditText(this).apply { hint = "Nome posto (es. Casa)" }
-                  val save = Button(this).apply { text = "Salva questo posto" }
-                  val dev = Button(this).apply { text = "Opzioni sviluppatore" }
-                  list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-
-                  searchBtn.setOnClickListener {
-                      val q = search.text.toString()
-                      if (q.isNotBlank()) Thread {
-                          try {
-                              @Suppress("DEPRECATION")
-                              val r = Geocoder(this).getFromLocationName(q, 1)
-                              runOnUiThread {
-                                  if (r.isNullOrEmpty()) toast("Nessun risultato")
-                                  else { lat.setText(r[0].latitude.toString()); lon.setText(r[0].longitude.toString()) }
-                              }
-                          } catch (e: Exception) { runOnUiThread { toast("Ricerca non disponibile") } }
-                      }.start()
+              override fun onBackPressed() {
+                  web.evaluateJavascript("(window.onBack&&window.onBack())||false") { r ->
+                      if (r != "true") finish()
                   }
-                  here.setOnClickListener {
+              }
+
+              private fun svc(): Intent = Intent(this, MockService::class.java)
+
+              inner class Bridge {
+                  private val prefs = getSharedPreferences("app", Context.MODE_PRIVATE)
+
+                  @JavascriptInterface
+                  fun getPref(k: String): String = prefs.getString(k, "") ?: ""
+
+                  @JavascriptInterface
+                  fun setPref(k: String, v: String) {
+                      prefs.edit().putString(k, v).apply()
+                  }
+
+                  @JavascriptInterface
+                  fun teleport(lat: Double, lon: Double) {
+                      startForegroundService(svc().putExtra("lat", lat).putExtra("lon", lon))
+                  }
+
+                  @JavascriptInterface
+                  fun route(json: String, mps: Double) {
                       try {
-                          val lm = getSystemService(LOCATION_SERVICE) as LocationManager
-                          val l = listOf("gps", "network", "passive").mapNotNull { lm.getLastKnownLocation(it) }
-                              .maxByOrNull { it.time }
-                          if (l == null) toast("Posizione non disponibile") else {
-                              lat.setText(l.latitude.toString()); lon.setText(l.longitude.toString())
+                          val a = JSONArray(json)
+                          val la = DoubleArray(a.length())
+                          val lo = DoubleArray(a.length())
+                          for (i in 0 until a.length()) {
+                              val o = a.getJSONObject(i)
+                              la[i] = o.getDouble("lat")
+                              lo[i] = o.getDouble("lon")
                           }
-                      } catch (e: SecurityException) { toast("Serve il permesso posizione") }
+                          if (la.size >= 2) {
+                              startForegroundService(
+                                  svc().putExtra("lat", la[0]).putExtra("lon", lo[0])
+                                      .putExtra("rlat", la).putExtra("rlon", lo).putExtra("mps", mps)
+                              )
+                          }
+                      } catch (e: Exception) {
+                      }
                   }
-                  go.setOnClickListener { teleport(lat.text.toString().toDoubleOrNull(), lon.text.toString().toDoubleOrNull(), "") }
-                  stop.setOnClickListener {
-                      startService(Intent(this, MockService::class.java).setAction("STOP"))
-                      status.text = "Stato: posizione reale"
-                  }
-                  save.setOnClickListener {
-                      val n = name.text.toString().trim()
-                      val la = lat.text.toString().toDoubleOrNull()
-                      val lo = lon.text.toString().toDoubleOrNull()
-                      if (n.isEmpty() || la == null || lo == null) toast("Inserisci nome e coordinate")
-                      else { prefs.edit().putString(n, "$la,$lo").apply(); name.setText(""); refresh() }
-                  }
-                  dev.setOnClickListener { startActivity(Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS)) }
 
-                  val root = LinearLayout(this).apply {
-                      orientation = LinearLayout.VERTICAL
-                      setPadding(40, 40, 40, 40)
-                      listOf(
-                          status, search, searchBtn, lat, lon, here, go, stop,
-                          TextView(this@MainActivity).apply { text = "\nPosti salvati (tap = vai, tieni premuto = elimina)" },
-                          list, name, save, dev
-                      ).forEach { addView(it) }
+                  @JavascriptInterface
+                  fun stop() {
+                      startService(svc().setAction("STOP"))
                   }
-                  setContentView(ScrollView(this).apply { addView(root) })
-                  refresh()
+
+                  @JavascriptInterface
+                  fun state(): String = JSONObject()
+                      .put("active", MockService.active)
+                      .put("lat", MockService.curLat)
+                      .put("lon", MockService.curLon)
+                      .put("moving", MockService.moving)
+                      .toString()
+
+                  @JavascriptInterface
+                  fun myLocation(): String {
+                      return try {
+                          val lm = getSystemService(Context.LOCATION_SERVICE) as LocationManager
+                          val l = listOf("gps", "network", "passive")
+                              .mapNotNull { try { lm.getLastKnownLocation(it) } catch (e: Exception) { null } }
+                              .maxByOrNull { it.time }
+                          if (l == null) "" else l.latitude.toString() + "," + l.longitude.toString()
+                      } catch (e: Exception) {
+                          ""
+                      }
+                  }
+
+                  @JavascriptInterface
+                  fun openDev() {
+                      runOnUiThread {
+                          try {
+                              startActivity(Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS))
+                          } catch (e: Exception) {
+                              startActivity(Intent(Settings.ACTION_SETTINGS))
+                          }
+                      }
+                  }
               }
-
-              private fun refresh() {
-                  list.removeAllViews()
-                  prefs.all.keys.sorted().forEach { n ->
-                      val (la, lo) = (prefs.getString(n, "0,0") ?: "0,0").split(",").map { it.toDouble() }
-                      list.addView(Button(this).apply {
-                          text = n
-                          setOnClickListener { lat.setText(la.toString()); lon.setText(lo.toString()); teleport(la, lo, n) }
-                          setOnLongClickListener { prefs.edit().remove(n).apply(); refresh(); true }
-                      })
-                  }
-              }
-
-              private fun teleport(la: Double?, lo: Double?, label: String) {
-                  if (la == null || lo == null || la !in -90.0..90.0 || lo !in -180.0..180.0) {
-                      toast("Coordinate non valide"); return
-                  }
-                  startForegroundService(Intent(this, MockService::class.java).putExtra("lat", la).putExtra("lon", lo))
-                  status.text = "Stato: fittizia" + (if (label.isNotEmpty()) " ($label)" else "") + " %.5f, %.5f".format(la, lo)
-              }
-
-              private fun toast(m: String) = Toast.makeText(this, m, Toast.LENGTH_SHORT).show()
           }
           __EOF__
           cat > app/src/main/java/com/example/livelocmock/MockService.kt <<'__EOF__'
@@ -227,16 +238,27 @@ jobs:
           import android.widget.Toast
 
           class MockService : Service() {
+              companion object {
+                  @Volatile var active = false
+                  @Volatile var curLat = 0.0
+                  @Volatile var curLon = 0.0
+                  @Volatile var moving = false
+              }
+
               private val handler = Handler(Looper.getMainLooper())
               private val providers = listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER)
               private lateinit var lm: LocationManager
-              private var lat = 0.0
-              private var lon = 0.0
               private var running = false
+              private var pts: List<DoubleArray> = emptyList()
+              private var cum = DoubleArray(0)
+              private var mps = 0.0
+              private var traveled = 0.0
+              private var heading = 0f
 
               private val tick = object : Runnable {
                   override fun run() {
                       try {
+                          if (moving) advance()
                           push()
                           handler.postDelayed(this, 1000)
                       } catch (e: SecurityException) {
@@ -255,8 +277,20 @@ jobs:
                       stopSelf()
                       return START_NOT_STICKY
                   }
-                  lat = intent.getDoubleExtra("lat", 0.0)
-                  lon = intent.getDoubleExtra("lon", 0.0)
+                  curLat = intent.getDoubleExtra("lat", 0.0)
+                  curLon = intent.getDoubleExtra("lon", 0.0)
+                  val rl = intent.getDoubleArrayExtra("rlat")
+                  val ro = intent.getDoubleArrayExtra("rlon")
+                  mps = intent.getDoubleExtra("mps", 0.0)
+                  if (rl != null && ro != null && rl.size >= 2 && rl.size == ro.size && mps > 0) {
+                      pts = rl.indices.map { doubleArrayOf(rl[it], ro[it]) }
+                      cum = DoubleArray(pts.size)
+                      for (i in 1 until pts.size) cum[i] = cum[i - 1] + dist(pts[i - 1], pts[i])
+                      traveled = 0.0
+                      moving = cum[cum.size - 1] > 0
+                  } else {
+                      moving = false
+                  }
                   try {
                       startAsForeground()
                   } catch (e: Exception) {
@@ -280,18 +314,61 @@ jobs:
                           tick.run()
                           return START_NOT_STICKY
                       }
+                      active = true
                       handler.post(tick)
                   }
                   return START_NOT_STICKY
               }
 
+              private fun dist(a: DoubleArray, b: DoubleArray): Double {
+                  val r = 6371000.0
+                  val p1 = Math.toRadians(a[0])
+                  val p2 = Math.toRadians(b[0])
+                  val dp = p2 - p1
+                  val dl = Math.toRadians(b[1] - a[1])
+                  val h = Math.sin(dp / 2) * Math.sin(dp / 2) +
+                      Math.cos(p1) * Math.cos(p2) * Math.sin(dl / 2) * Math.sin(dl / 2)
+                  return 2 * r * Math.asin(Math.sqrt(h))
+              }
+
+              private fun bearingTo(a: DoubleArray, b: DoubleArray): Float {
+                  val p1 = Math.toRadians(a[0])
+                  val p2 = Math.toRadians(b[0])
+                  val dl = Math.toRadians(b[1] - a[1])
+                  val y = Math.sin(dl) * Math.cos(p2)
+                  val x = Math.cos(p1) * Math.sin(p2) - Math.sin(p1) * Math.cos(p2) * Math.cos(dl)
+                  return ((Math.toDegrees(Math.atan2(y, x)) + 360.0) % 360.0).toFloat()
+              }
+
+              private fun advance() {
+                  traveled += mps
+                  val total = cum[cum.size - 1]
+                  if (traveled >= total) {
+                      curLat = pts[pts.size - 1][0]
+                      curLon = pts[pts.size - 1][1]
+                      moving = false
+                      return
+                  }
+                  var i = 1
+                  while (i < cum.size - 1 && cum[i] < traveled) i++
+                  val a = pts[i - 1]
+                  val b = pts[i]
+                  val seg = cum[i] - cum[i - 1]
+                  val f = if (seg > 0) (traveled - cum[i - 1]) / seg else 1.0
+                  curLat = a[0] + (b[0] - a[0]) * f
+                  curLon = a[1] + (b[1] - a[1]) * f
+                  heading = bearingTo(a, b)
+              }
+
               private fun push() {
                   for (p in providers) {
                       val l = Location(p).apply {
-                          latitude = lat
-                          longitude = lon
+                          latitude = curLat
+                          longitude = curLon
                           accuracy = 5f
                           altitude = 10.0
+                          bearing = heading
+                          speed = if (moving) mps.toFloat() else 0f
                           time = System.currentTimeMillis()
                           elapsedRealtimeNanos = SystemClock.elapsedRealtimeNanos()
                       }
@@ -306,7 +383,7 @@ jobs:
                   )
                   val n: Notification = Notification.Builder(this, "mock")
                       .setContentTitle("LiveLoc Mock attivo")
-                      .setContentText("%.5f, %.5f".format(lat, lon))
+                      .setContentText("%.5f, %.5f".format(curLat, curLon))
                       .setSmallIcon(android.R.drawable.ic_menu_mylocation)
                       .build()
                   if (Build.VERSION.SDK_INT >= 29) {
@@ -324,12 +401,15 @@ jobs:
                       }
                   }
                   running = false
+                  active = false
+                  moving = false
                   super.onDestroy()
               }
 
               override fun onBind(intent: Intent?): IBinder? = null
           }
           __EOF__
+          cp index.html app/src/main/assets/index.html
       - name: Build
         run: gradle assembleDebug --no-daemon
       - uses: actions/upload-artifact@v4

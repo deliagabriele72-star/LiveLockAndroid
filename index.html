@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="it">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
@@ -10,7 +10,7 @@
   --bg:#090a0f;
   --lg-bg:linear-gradient(135deg,rgba(255,255,255,.16) 0%,rgba(255,255,255,.04) 45%,rgba(255,255,255,.11) 100%);
   --lg-tint:rgba(16,18,26,.34);
-  --lg-tint-deep:rgba(14,16,24,.56);
+  --lg-tint-deep:rgba(14,16,24,.58);
   --lg-border:rgba(255,255,255,.28);
   --lg-border-soft:rgba(255,255,255,.16);
   --lg-spec:
@@ -430,7 +430,7 @@ window.addEventListener('unhandledrejection', function(e) {
 <div id="top">
   <div class="row">
     <div class="brand"><div class="logo" data-i="logo"></div><span>LiveLoc Mock</span></div>
-    <div id="pill" class="pill hide"><i></i>Active session</div>
+    <div id="pill" class="pill hide"><i></i><span data-t18n="activeSession">Active session</span></div>
     <button class="sq" id="btnLoc" data-i="arrow"></button>
     <button class="sq" id="btnLayers" data-i="map"></button>
   </div>
@@ -444,8 +444,8 @@ window.addEventListener('unhandledrejection', function(e) {
 
 <div id="bottom">
   <div id="sess" class="card sess hide">
-    <div class="srow"><i class="dot"></i><div><small>Active session</small><b id="sessC">-</b><small id="sessS" class="hide"></small></div></div>
-    <button id="btnReal" class="real"><span data-i="stop"></span>Real location</button>
+    <div class="srow"><i class="dot"></i><div><small data-t18n="activeSession">Active session</small><b id="sessC">-</b><small id="sessS" class="hide"></small></div></div>
+    <button id="btnReal" class="real"><span data-i="stop"></span><span data-t18n="realLocation">Real location</span></button>
   </div>
   <div id="sel" class="card hide">
     <div class="shead">
@@ -454,64 +454,76 @@ window.addEventListener('unhandledrejection', function(e) {
       <button class="ic" id="btnX" data-i="x"></button>
     </div>
     <div class="acts">
-      <button class="go" id="btnGo"><span data-i="arrow"></span>Teleport me here</button>
+      <button class="go" id="btnGo"><span data-i="arrow"></span><span data-t18n="teleportHere">Teleport me here</span></button>
       <button class="sq2" id="btnRoute" data-i="route"></button>
     </div>
   </div>
 </div>
 
 <div class="page" id="pg-routes">
-  <h1>Routes</h1>
-  <p class="sub">Move along a path instead of jumping.</p>
-  <h2>Your route <span id="rN">0</span></h2>
+  <h1 data-t18n="routesTitle">Routes</h1>
+  <p class="sub" data-t18n="routesSub">Move along a path instead of jumping.</p>
+  <h2><span data-t18n="yourRoute">Your route</span> <span id="rN">0</span></h2>
   <div id="rList"></div>
-  <h2>Speed</h2>
+  <h2 data-t18n="speedTitle">Speed</h2>
   <div class="chips" id="chips">
-    <button data-k="5">Walk<small>5 km/h</small></button>
-    <button data-k="10">Run<small>10 km/h</small></button>
-    <button data-k="18">Bike<small>18 km/h</small></button>
-    <button data-k="50">Car<small>50 km/h</small></button>
+    <button data-k="5"><span data-t18n="spWalk">Walk</span><small>5 km/h</small></button>
+    <button data-k="10"><span data-t18n="spRun">Run</span><small>10 km/h</small></button>
+    <button data-k="18"><span data-t18n="spBike">Bike</span><small>18 km/h</small></button>
+    <button data-k="50"><span data-t18n="spCar">Car</span><small>50 km/h</small></button>
   </div>
-  <button class="btn y" id="rGo">Start route</button>
-  <button class="btn" id="rClear">Clear route</button>
-  <h2>Add from my places</h2>
+  <button class="btn y" id="rGo" data-t18n="startRoute">Start route</button>
+  <button class="btn" id="rClear" data-t18n="clearRoute">Clear route</button>
+  <h2 data-t18n="addFromPlaces">Add from my places</h2>
   <div id="rQuick"></div>
 </div>
 
 <div class="page" id="pg-fav">
-  <h1>Favorites</h1>
-  <p class="sub">Your favourite places, always within reach.</p>
-  <h2>My places <span id="favN">0</span></h2>
+  <h1 data-t18n="favTitle">Favorites</h1>
+  <p class="sub" data-t18n="favSub">Your favourite places, always within reach.</p>
+  <h2><span data-t18n="myPlaces">My places</span> <span id="favN">0</span></h2>
   <div id="favList"></div>
-  <h2>Popular destinations</h2>
+  <h2 data-t18n="popularDest">Popular destinations</h2>
   <div class="grid" id="pop"></div>
 </div>
 
 <div class="page" id="pg-set">
-  <h1>Settings</h1>
-  <h2>Map style</h2>
-  <div class="seg" id="segStyle">
-    <button data-s="dark">Dark</button><button data-s="sat">Satellite</button><button data-s="street">Street</button>
+  <h1 data-t18n="setTitle">Settings</h1>
+
+  <h2 data-t18n="langTitle">Language</h2>
+  <div class="seg" id="segLang">
+    <button data-l="it">🇮🇹 Italiano</button>
+    <button data-l="en">🇬🇧 English</button>
   </div>
-  <h2>Mock location</h2>
-  <div class="card note">Android lets only one app fake your position. Select this app once:
+
+  <h2 data-t18n="mapStyleTitle">Map style</h2>
+  <div class="seg" id="segStyle">
+    <button data-s="dark" data-t18n="stDark">Dark</button>
+    <button data-s="sat" data-t18n="stSat">Satellite</button>
+    <button data-s="street" data-t18n="stStreet">Street</button>
+  </div>
+
+  <h2 data-t18n="mockTitle">Mock location</h2>
+  <div class="card note">
+    <span data-t18n="mockNoteIntro">Android lets only one app fake your position. Select this app once:</span>
     <ol>
-      <li>Settings &rarr; About phone &rarr; tap Build number 7 times</li>
-      <li>Developer options &rarr; Select mock location app</li>
-      <li>Choose LiveLoc Mock</li>
+      <li data-t18n="mockStep1">Settings &rarr; About phone &rarr; tap Build number 7 times</li>
+      <li data-t18n="mockStep2">Developer options &rarr; Select mock location app</li>
+      <li data-t18n="mockStep3">Choose LiveLoc Mock</li>
     </ol>
   </div>
-  <button class="btn y" id="btnDev">Open Developer options</button>
-  <h2>Data</h2>
-  <button class="btn danger" id="btnWipe">Delete all saved places</button>
-  <p class="about">LiveLoc Mock 1.0<br>Map data &copy; OpenStreetMap contributors &copy; CARTO &middot; Imagery &copy; Esri &middot; Search by Nominatim</p>
+  <button class="btn y" id="btnDev" data-t18n="openDev">Open Developer options</button>
+
+  <h2 data-t18n="dataTitle">Data</h2>
+  <button class="btn danger" id="btnWipe" data-t18n="wipePlaces">Delete all saved places</button>
+  <p class="about">LiveLoc Mock 1.0<br><span data-t18n="credits">Map data &copy; OpenStreetMap contributors &copy; CARTO &middot; Imagery &copy; Esri &middot; Search by Nominatim</span></p>
 </div>
 
 <nav id="tabs">
-  <button data-t="map" class="on"><span data-i="map"></span>Map</button>
-  <button data-t="routes"><span data-i="route"></span>Routes</button>
-  <button data-t="fav"><span data-i="star"></span>Favorites</button>
-  <button data-t="set"><span data-i="gear"></span>Settings</button>
+  <button data-t="map" class="on"><span data-i="map"></span><span data-t18n="tabMap">Map</span></button>
+  <button data-t="routes"><span data-i="route"></span><span data-t18n="tabRoutes">Routes</span></button>
+  <button data-t="fav"><span data-i="star"></span><span data-t18n="tabFav">Favorites</span></button>
+  <button data-t="set"><span data-i="gear"></span><span data-t18n="tabSet">Settings</span></button>
 </nav>
 <div id="modal"><div class="sheet" id="sheet"></div></div>
 <div id="toast"></div>
@@ -520,7 +532,7 @@ window.addEventListener('unhandledrejection', function(e) {
 <script>
 (function(){
 'use strict';
-if(typeof L==='undefined'){document.body.innerHTML='<div style="padding:60px 24px;text-align:center;color:#aaa">No internet connection.<br><br>Open the app again when you are online.</div>';return;}
+if(typeof L==='undefined'){document.body.innerHTML='<div style="padding:60px 24px;text-align:center;color:#aaa">No internet connection / Nessuna connessione internet.<br><br>Open the app again when you are online.</div>';return;}
 
 const S='viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"';
 const STAR='M12 3.2l2.7 5.6 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z';
@@ -538,6 +550,85 @@ stop:'<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><rect 
 logo:'<svg viewBox="0 0 24 24" width="20" height="20" fill="#111"><path d="M12 2.5l8 18.5-8-4.2-8 4.2z"/></svg>'
 };
 
+const I18N={
+  it:{
+    tabMap:'Mappa',tabRoutes:'Percorsi',tabFav:'Preferiti',tabSet:'Impostazioni',
+    searchPh:'Città, indirizzo, luogo...',
+    activeSession:'Sessione attiva',realLocation:'Posizione reale',
+    selectedPoint:'Punto selezionato',coordinates:'Coordinate',teleportHere:'Teletrasportami qui',
+    movingAt:sp=>'In movimento lungo il percorso a '+sp+' km/h',
+    backReal:'Tornato alla posizione reale',routeFinished:'Percorso completato',
+    locUnavailable:'Posizione non disponibile',noInternet:'Nessuna connessione internet',
+    mapPrefix:'Mappa: ',
+    stDark:'Scuro',stSat:'Satellite',stStreet:'Stradale',
+    searching:'Ricerca in corso...',noResults:'Nessun risultato',
+    searchErr:'Ricerca non disponibile (controlla la connessione)',
+    removedPlaces:'Rimosso dai luoghi',saved:'Salvato',deleted:'Eliminato',
+    enterName:'Inserisci un nome',renamePlace:'Rinomina luogo',savePlace:'Salva luogo',
+    placeNamePh:'Nome (es. Casa)',cancel:'Annulla',save:'Salva',
+    showOnMap:'Mostra sulla mappa',rename:'Rinomina',delete:'Elimina',
+    routesTitle:'Percorsi',routesSub:'Muoviti lungo un tragitto invece di saltare.',
+    yourRoute:'Il tuo percorso',noStops:'Nessuna tappa ancora.<br>Tocca la mappa, poi il pulsante percorso, o aggiungi uno dei tuoi luoghi qui sotto.',
+    speedTitle:'Velocità',spWalk:'A piedi',spRun:'Corsa',spBike:'Bici',spCar:'Auto',
+    startRoute:'Avvia percorso',clearRoute:'Svuota percorso',addFromPlaces:'Aggiungi dai miei luoghi',
+    saveFirst:'Salva prima un luogo.',addedToRoute:n=>'Aggiunto al percorso ('+n+')',
+    minTwoStops:'Aggiungi almeno 2 tappe',
+    favTitle:'Preferiti',favSub:'I tuoi luoghi preferiti, sempre a portata di mano.',
+    myPlaces:'I miei luoghi',noPlaces:'Nessun luogo salvato.<br>Tocca la mappa, poi la stella per salvare un punto.',
+    popularDest:'Destinazioni popolari',
+    setTitle:'Impostazioni',langTitle:'Lingua',langChanged:'Lingua: Italiano',
+    mapStyleTitle:'Stile mappa',mockTitle:'Posizione fittizia',
+    mockNoteIntro:'Android consente a una sola app di simulare la posizione. Seleziona questa app una volta:',
+    mockStep1:'Impostazioni → Info telefono → tocca Numero build 7 volte',
+    mockStep2:'Opzioni sviluppatore → Seleziona app posizione fittizia',
+    mockStep3:'Scegli LiveLoc Mock',
+    openDev:'Apri Opzioni sviluppatore',
+    mockOffTitle:'Posizione fittizia disattivata',
+    mockOffBody:'Android richiede che questa app sia impostata come app per la posizione fittizia:',
+    dataTitle:'Dati',wipePlaces:'Elimina tutti i luoghi salvati',
+    wipeConfirm:'Tocca di nuovo per confermare',allDeleted:'Tutti i luoghi eliminati',
+    credits:'Dati mappa © contributori OpenStreetMap © CARTO · Immagini © Esri · Ricerca tramite Nominatim'
+  },
+  en:{
+    tabMap:'Map',tabRoutes:'Routes',tabFav:'Favorites',tabSet:'Settings',
+    searchPh:'City, address, place...',
+    activeSession:'Active session',realLocation:'Real location',
+    selectedPoint:'Selected point',coordinates:'Coordinates',teleportHere:'Teleport me here',
+    movingAt:sp=>'Moving along route at '+sp+' km/h',
+    backReal:'Back to your real location',routeFinished:'Route finished',
+    locUnavailable:'Location unavailable',noInternet:'No internet connection',
+    mapPrefix:'Map: ',
+    stDark:'Dark',stSat:'Satellite',stStreet:'Street',
+    searching:'Searching...',noResults:'No results',
+    searchErr:'Search unavailable (check your connection)',
+    removedPlaces:'Removed from places',saved:'Saved',deleted:'Deleted',
+    enterName:'Enter a name',renamePlace:'Rename place',savePlace:'Save place',
+    placeNamePh:'Name (e.g. Home)',cancel:'Cancel',save:'Save',
+    showOnMap:'Show on map',rename:'Rename',delete:'Delete',
+    routesTitle:'Routes',routesSub:'Move along a path instead of jumping.',
+    yourRoute:'Your route',noStops:'No stops yet.<br>Tap the map, then the route button, or add one of your places below.',
+    speedTitle:'Speed',spWalk:'Walk',spRun:'Run',spBike:'Bike',spCar:'Car',
+    startRoute:'Start route',clearRoute:'Clear route',addFromPlaces:'Add from my places',
+    saveFirst:'Save a place first.',addedToRoute:n=>'Added to route ('+n+')',
+    minTwoStops:'Add at least 2 stops',
+    favTitle:'Favorites',favSub:'Your favourite places, always within reach.',
+    myPlaces:'My places',noPlaces:'No saved places yet.<br>Tap the map, then the star to save a spot.',
+    popularDest:'Popular destinations',
+    setTitle:'Settings',langTitle:'Language',langChanged:'Language: English',
+    mapStyleTitle:'Map style',mockTitle:'Mock location',
+    mockNoteIntro:'Android lets only one app fake your position. Select this app once:',
+    mockStep1:'Settings → About phone → tap Build number 7 times',
+    mockStep2:'Developer options → Select mock location app',
+    mockStep3:'Choose LiveLoc Mock',
+    openDev:'Open Developer options',
+    mockOffTitle:'Mock location is off',
+    mockOffBody:'Android needs this app selected as the mock location app:',
+    dataTitle:'Data',wipePlaces:'Delete all saved places',
+    wipeConfirm:'Tap again to confirm',allDeleted:'All places deleted',
+    credits:'Map data © OpenStreetMap contributors © CARTO · Imagery © Esri · Search by Nominatim'
+  }
+};
+
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const f5=n=>Number(n).toFixed(5);
@@ -547,18 +638,54 @@ const wr=(k,v)=>{try{A.setPref(k,JSON.stringify(v))}catch(e){}};
 const rs=()=>{try{return JSON.parse(A.state())}catch(e){return {active:false}}};
 document.querySelectorAll('[data-i]').forEach(e=>{e.innerHTML=ICON[e.dataset.i]||''});
 
+const detectLang=()=>{
+  const nav=(navigator.language||'it').toLowerCase();
+  return nav.startsWith('en')?'en':'it';
+};
+
+let lang=rd('lang',null)||detectLang();
+const t=k=>{
+  const d=I18N[lang]||I18N.it;
+  const v=d[k]!==undefined?d[k]:(I18N.en[k]!==undefined?I18N.en[k]:k);
+  return typeof v==='function'?v:String(v);
+};
+
 let places=rd('places',[]),route=rd('route',[]),speedKmh=rd('speed',5),style=rd('style','sat');
-let sel=null,sess={active:false,lat:0,lon:0,moving:false},lastCmd=0,tab='map';
+let sel=null,sess={active:false,lat:0,lon:0,moving:false},lastCmd=0,tab='map',wipeT=0;
 let pinM=null,meM=null,wpM=[],routeLine=null,curLay=[];
 
 let tt;
-function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2200)}
+function toast(m){const el=$('toast');el.textContent=m;el.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>el.classList.remove('on'),2200)}
 function openModal(h){$('sheet').innerHTML=h;$('modal').classList.add('on')}
 function closeModal(){$('modal').classList.remove('on')}
 $('modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()});
 
+/* ---------- i18n apply ---------- */
+function applyLang(){
+  document.documentElement.lang=lang;
+  document.querySelectorAll('[data-t18n]').forEach(el=>{
+    const val=t(el.dataset.t18n);
+    if(typeof val==='string')el.textContent=val;
+  });
+  $('q').placeholder=t('searchPh');
+  $('btnWipe').textContent=(Date.now()-wipeT<3000)?t('wipeConfirm'):t('wipePlaces');
+  document.querySelectorAll('#segLang button').forEach(b=>b.classList.toggle('on',b.dataset.l===lang));
+  if(sel&&sel.title==='Selected point'||sel&&sel.title==='Punto selezionato'){
+    sel.title=t('selectedPoint');
+  }
+  renderSel();renderSess();renderFav();renderPop();renderWp();renderRoutes();
+}
+function setLang(newLang,notify){
+  if(!I18N[newLang])newLang='it';
+  lang=newLang;
+  wr('lang',lang);
+  applyLang();
+  if(notify)toast(t('langChanged'));
+}
+
+/* ---------- map ---------- */
 const v0=rd('view',null);
-const map=L.map('map',{zoomControl:false,attributionControl:false}).setView(v0?[v0[0],v0[1]]:[40.7033,-74.017],v0?v0[2]:13);
+const map=L.map('map',{zoomControl:false,attributionControl:false}).setView(v0?[v0[0],v0[1]]:[38.0625,13.2665],v0?v0[2]:13);
 L.control.attribution({prefix:false,position:'bottomright'}).addTo(map);
 if(!v0){const ml=A.myLocation();if(ml){const p=ml.split(',').map(Number);if(p.length===2&&!isNaN(p[0]))map.setView(p,15)}}
 map.on('moveend',()=>{const c=map.getCenter();wr('view',[+c.lat.toFixed(5),+c.lng.toFixed(5),map.getZoom()])});
@@ -579,6 +706,7 @@ const mk=(h,w,hh,ax,ay)=>L.divIcon({className:'',html:h,iconSize:[w,hh],iconAnch
 const PIN=mk('<svg viewBox="0 0 36 46" width="36" height="46"><circle cx="18" cy="16" r="15" fill="#ffe600"/><circle cx="18" cy="13" r="4.2" fill="#111"/><rect x="16.7" y="17" width="2.6" height="9" rx="1.3" fill="#111"/><circle cx="18" cy="40" r="4.5" fill="#ffe600" stroke="#111" stroke-width="1.5"/></svg>',36,46,18,40);
 const ME=mk('<div class="me"><i></i></div>',24,24,12,12);
 
+/* ---------- places ---------- */
 function savePlaces(){wr('places',places);renderFav();renderWp();renderRoutes()}
 function renderWp(){
   wpM.forEach(m=>map.removeLayer(m));wpM=[];
@@ -590,9 +718,10 @@ function renderWp(){
 function favAt(la,lo){return places.find(p=>Math.abs(p.lat-la)<1e-5&&Math.abs(p.lon-lo)<1e-5)||null}
 function pickPlace(p){select(p.lat,p.lon,p.name);map.flyTo([p.lat,p.lon],Math.max(map.getZoom(),14),{duration:.7})}
 
+/* ---------- selection ---------- */
 function select(la,lo,title){
   const fv=favAt(la,lo);
-  sel={lat:la,lon:lo,title:fv?fv.name:(title||'Selected point'),fav:fv};
+  sel={lat:la,lon:lo,title:fv?fv.name:(title||t('selectedPoint')),fav:fv};
   if(pinM)pinM.setLatLng([la,lo]);else pinM=L.marker([la,lo],{icon:PIN,zIndexOffset:900}).addTo(map);
   renderSel();
 }
@@ -605,14 +734,15 @@ function renderSel(){
   $('selC').textContent=f5(sel.lat)+', '+f5(sel.lon);
   const st=$('btnStar');st.innerHTML=sel.fav?ICON.starf:ICON.star;st.classList.toggle('fav',!!sel.fav);
 }
-map.on('click',e=>{hideRes();select(e.latlng.lat,e.latlng.lng,'Selected point')});
+map.on('click',e=>{hideRes();select(e.latlng.lat,e.latlng.lng,t('selectedPoint'))});
 $('btnX').onclick=deselect;
 $('btnStar').onclick=()=>{
   if(!sel)return;
-  if(sel.fav){places=places.filter(p=>p!==sel.fav);savePlaces();select(sel.lat,sel.lon,'Selected point');toast('Removed from places')}
+  if(sel.fav){places=places.filter(p=>p!==sel.fav);savePlaces();select(sel.lat,sel.lon,t('selectedPoint'));toast(t('removedPlaces'))}
   else openSave(null);
 };
 
+/* ---------- session ---------- */
 function teleport(la,lo){A.teleport(la,lo);lastCmd=Date.now();sess={active:true,lat:la,lon:lo,moving:false};renderSess();setTimeout(verify,1600)}
 function verify(){if(!rs().active){sess.active=false;renderSess();openSetup()}}
 function renderSess(){
@@ -620,44 +750,51 @@ function renderSess(){
   $('top').classList.toggle('act',on);$('pill').classList.toggle('hide',!on);$('sess').classList.toggle('hide',!on);
   if(on){
     $('sessC').textContent=f5(sess.lat)+', '+f5(sess.lon);
-    const sub=$('sessS');sub.classList.toggle('hide',!sess.moving);sub.textContent='Moving along route at '+speedKmh+' km/h';
+    const sub=$('sessS');sub.classList.toggle('hide',!sess.moving);sub.textContent=t('movingAt')(speedKmh);
     const ll=[sess.lat,sess.lon];
     if(meM)meM.setLatLng(ll);else meM=L.marker(ll,{icon:ME,zIndexOffset:800,interactive:false}).addTo(map);
   }else if(meM){map.removeLayer(meM);meM=null}
 }
 $('btnGo').onclick=()=>{if(sel)teleport(sel.lat,sel.lon)};
-$('btnReal').onclick=()=>{A.stop();lastCmd=Date.now();sess.active=false;sess.moving=false;renderSess();toast('Back to your real location')};
+$('btnReal').onclick=()=>{A.stop();lastCmd=Date.now();sess.active=false;sess.moving=false;renderSess();toast(t('backReal'))};
 setInterval(()=>{
   if(Date.now()-lastCmd<2500)return;
   const s=rs(),was=sess.moving;
   sess={active:!!s.active,lat:s.lat||0,lon:s.lon||0,moving:!!s.moving};
-  if(was&&!sess.moving&&sess.active)toast('Route finished');
+  if(was&&!sess.moving&&sess.active)toast(t('routeFinished'));
   renderSess();
 },1000);
 function openSetup(){
-  openModal('<h3>Mock location is off</h3><p>Android needs this app selected as the mock location app:</p><ol><li>Turn on Developer options (tap Build number 7 times)</li><li>Developer options &rarr; Select mock location app</li><li>Choose LiveLoc Mock</li></ol><button class="go" id="mDev">Open Developer options</button>');
+  openModal('<h3>'+esc(t('mockOffTitle'))+'</h3><p>'+esc(t('mockOffBody'))+'</p><ol><li>'+esc(t('mockStep1'))+'</li><li>'+esc(t('mockStep2'))+'</li><li>'+esc(t('mockStep3'))+'</li></ol><button class="go" id="mDev">'+esc(t('openDev'))+'</button>');
   $('mDev').onclick=()=>{A.openDev();closeModal()};
 }
 
+/* ---------- top buttons ---------- */
 $('btnLoc').onclick=()=>{
   if(sess.active){map.flyTo([sess.lat,sess.lon],16,{duration:.7});return}
   const s=A.myLocation();
-  if(!s){toast('Location unavailable');return}
+  if(!s){toast(t('locUnavailable'));return}
   const p=s.split(',').map(Number);map.flyTo(p,16,{duration:.7});
 };
-const ORDER=['dark','sat','street'],NAMES={dark:'Dark',sat:'Satellite',street:'Street'};
-$('btnLayers').onclick=()=>{setStyle(ORDER[(ORDER.indexOf(style)+1)%3]);toast('Map: '+NAMES[style])};
+const ORDER=['dark','sat','street'];
+$('btnLayers').onclick=()=>{
+  const next=ORDER[(ORDER.indexOf(style)+1)%3];
+  setStyle(next);
+  const labelMap={dark:t('stDark'),sat:t('stSat'),street:t('stStreet')};
+  toast(t('mapPrefix')+labelMap[next]);
+};
 
+/* ---------- search ---------- */
 function hideRes(){$('results').classList.add('hide')}
-function pick(la,lo,t){hideRes();$('q').blur();select(la,lo,t);map.flyTo([la,lo],15,{duration:.8})}
+function pick(la,lo,title){hideRes();$('q').blur();select(la,lo,title);map.flyTo([la,lo],15,{duration:.8})}
 async function search(q){
   q=q.trim();if(!q)return;
   const m=q.match(/^\s*(-?\d+(?:\.\d+)?)\s*[, ]\s*(-?\d+(?:\.\d+)?)\s*$/);
-  if(m){const la=+m[1],lo=+m[2];if(Math.abs(la)<=90&&Math.abs(lo)<=180){pick(la,lo,'Coordinates');return}}
-  const r=$('results');r.classList.remove('hide');r.innerHTML='<div class="r"><small>Searching...</small></div>';
+  if(m){const la=+m[1],lo=+m[2];if(Math.abs(la)<=90&&Math.abs(lo)<=180){pick(la,lo,t('coordinates'));return}}
+  const r=$('results');r.classList.remove('hide');r.innerHTML='<div class="r"><small>'+esc(t('searching'))+'</small></div>';
   try{
-    const j=await (await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&q='+encodeURIComponent(q))).json();
-    if(!j.length){r.innerHTML='<div class="r"><small>No results</small></div>';return}
+    const j=await (await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&accept-language='+lang+'&q='+encodeURIComponent(q))).json();
+    if(!j.length){r.innerHTML='<div class="r"><small>'+esc(t('noResults'))+'</small></div>';return}
     r.innerHTML='';
     j.forEach(x=>{
       const parts=String(x.display_name).split(',');
@@ -665,40 +802,43 @@ async function search(q){
       d.innerHTML='<b>'+esc(parts[0])+'</b><small>'+esc(parts.slice(1).join(',').trim())+'</small>';
       d.onclick=()=>pick(+x.lat,+x.lon,parts[0]);r.appendChild(d);
     });
-  }catch(e){r.innerHTML='<div class="r"><small>Search unavailable (check your connection)</small></div>'}
+  }catch(e){r.innerHTML='<div class="r"><small>'+esc(t('searchErr'))+'</small></div>'}
 }
 $('sf').addEventListener('submit',e=>{e.preventDefault();search($('q').value)});
 $('q').addEventListener('input',()=>$('qx').classList.toggle('hide',!$('q').value));
 $('qx').onclick=()=>{$('q').value='';$('qx').classList.add('hide');hideRes()};
 
+/* ---------- save / menu sheets ---------- */
 const EMO=[[127968],[127976],[9992,65039],[128717,65039],[127891],[127828],[128659],[11088]].map(a=>String.fromCodePoint(...a));
 function openSave(p){
-  const def=p?p.name:(sel&&sel.title!=='Selected point'&&sel.title!=='Coordinates'?sel.title:'');
-  openModal('<h3>'+(p?'Rename place':'Save place')+'</h3><input id="nm" class="inp" maxlength="40" placeholder="Name (e.g. Home)" value="'+esc(def)+'"><div class="emo">'+EMO.map(e=>'<button type="button" data-e="'+e+'">'+e+'</button>').join('')+'</div><div class="two"><button class="ghost" id="mNo">Cancel</button><button class="go" id="mOk">Save</button></div>');
+  const isDefaultTitle=!sel||sel.title==='Selected point'||sel.title==='Punto selezionato'||sel.title==='Coordinates'||sel.title==='Coordinate';
+  const def=p?p.name:(!isDefaultTitle?sel.title:'');
+  openModal('<h3>'+esc(p?t('renamePlace'):t('savePlace'))+'</h3><input id="nm" class="inp" maxlength="40" placeholder="'+esc(t('placeNamePh'))+'" value="'+esc(def)+'"><div class="emo">'+EMO.map(e=>'<button type="button" data-e="'+e+'">'+e+'</button>').join('')+'</div><div class="two"><button class="ghost" id="mNo">'+esc(t('cancel'))+'</button><button class="go" id="mOk">'+esc(t('save'))+'</button></div>');
   $('sheet').querySelectorAll('.emo button').forEach(b=>b.onclick=()=>{const i=$('nm');i.value=(i.value+' '+b.dataset.e).trim();i.focus()});
   $('mNo').onclick=closeModal;
   $('mOk').onclick=()=>{
     const n=$('nm').value.trim();
-    if(!n){toast('Enter a name');return}
+    if(!n){toast(t('enterName'));return}
     if(p)p.name=n;else if(sel)places.push({id:Date.now().toString(36),name:n,lat:sel.lat,lon:sel.lon});
     savePlaces();closeModal();
     if(sel)select(sel.lat,sel.lon,n);
-    toast('Saved');
+    toast(t('saved'));
   };
 }
 function openMenu(p){
-  openModal('<h3>'+esc(p.name)+'</h3><button class="mb" id="m1">Show on map</button><button class="mb" id="m2">Rename</button><button class="mb d" id="m3">Delete</button>');
+  openModal('<h3>'+esc(p.name)+'</h3><button class="mb" id="m1">'+esc(t('showOnMap'))+'</button><button class="mb" id="m2">'+esc(t('rename'))+'</button><button class="mb d" id="m3">'+esc(t('delete'))+'</button>');
   $('m1').onclick=()=>{closeModal();setTab('map');pickPlace(p)};
   $('m2').onclick=()=>openSave(p);
-  $('m3').onclick=()=>{places=places.filter(x=>x!==p);savePlaces();if(sel&&sel.fav===p)select(sel.lat,sel.lon,'Selected point');closeModal();toast('Deleted')};
+  $('m3').onclick=()=>{places=places.filter(x=>x!==p);savePlaces();if(sel&&sel.fav===p)select(sel.lat,sel.lon,t('selectedPoint'));closeModal();toast(t('deleted'))};
 }
 
+/* ---------- favorites ---------- */
 const POP=[['AE','Dubai','Burj Khalifa',25.1972,55.2744],['FR','Paris','Eiffel Tower',48.85837,2.29448],['US','Miami','South Beach',25.7826,-80.1341],['MC','Monaco','Casino',43.7396,7.4277],['US','New York','Times Square',40.758,-73.9855],['GB','London','Big Ben',51.50073,-0.12462],['FR','Saint-Tropez','Port',43.2682,6.6407],['ES','Marbella','Puerto Banus',36.4867,-4.9526],['JP','Tokyo','Shibuya',35.6595,139.7005],['IT','Rome','Colosseum',41.8902,12.4922],['US','Los Angeles','Hollywood',34.1016,-118.3267],['AU','Sydney','Opera House',-33.8568,151.2153]];
 const flag=cc=>String.fromCodePoint(...cc.split('').map(c=>127397+c.charCodeAt(0)));
 function renderFav(){
   $('favN').textContent=places.length;
   const el=$('favList');el.innerHTML='';
-  if(!places.length)el.innerHTML='<div class="empty">No saved places yet.<br>Tap the map, then the star to save a spot.</div>';
+  if(!places.length)el.innerHTML='<div class="empty">'+t('noPlaces')+'</div>';
   places.forEach(p=>{
     const d=document.createElement('div');d.className='fav';
     d.innerHTML='<div class="fstar">&#9733;</div><div class="finfo"><b>'+esc(p.name)+'</b><small>'+f5(p.lat)+', '+f5(p.lon)+'</small></div><button class="dots">&middot;&middot;&middot;</button><button class="tp">'+ICON.arrow+'</button>';
@@ -718,12 +858,13 @@ function renderPop(){
   });
 }
 
+/* ---------- routes ---------- */
 function saveRoute(){wr('route',route);renderRoutes()}
-function addRoute(la,lo,name){route.push({lat:la,lon:lo,name:name});saveRoute();toast('Added to route ('+route.length+')')}
+function addRoute(la,lo,name){route.push({lat:la,lon:lo,name:name});saveRoute();toast(t('addedToRoute')(route.length))}
 function renderRoutes(){
   $('rN').textContent=route.length;
   const el=$('rList');el.innerHTML='';
-  if(!route.length)el.innerHTML='<div class="empty">No stops yet.<br>Tap the map, then the route button, or add one of your places below.</div>';
+  if(!route.length)el.innerHTML='<div class="empty">'+t('noStops')+'</div>';
   route.forEach((p,i)=>{
     const d=document.createElement('div');d.className='fav';
     d.innerHTML='<div class="fstar num">'+(i+1)+'</div><div class="finfo"><b>'+esc(p.name)+'</b><small>'+f5(p.lat)+', '+f5(p.lon)+'</small></div><button class="dots">&times;</button>';
@@ -732,7 +873,7 @@ function renderRoutes(){
   });
   document.querySelectorAll('#chips button').forEach(b=>b.classList.toggle('on',+b.dataset.k===speedKmh));
   const q=$('rQuick');q.innerHTML='';
-  if(!places.length)q.innerHTML='<div class="empty">Save a place first.</div>';
+  if(!places.length)q.innerHTML='<div class="empty">'+esc(t('saveFirst'))+'</div>';
   places.forEach(p=>{
     const d=document.createElement('div');d.className='fav';
     d.innerHTML='<div class="fstar">&#9733;</div><div class="finfo"><b>'+esc(p.name)+'</b><small>'+f5(p.lat)+', '+f5(p.lon)+'</small></div><button class="tp">'+ICON.plus+'</button>';
@@ -746,29 +887,37 @@ $('btnRoute').onclick=()=>{if(sel)addRoute(sel.lat,sel.lon,sel.title)};
 document.querySelectorAll('#chips button').forEach(b=>b.onclick=()=>{speedKmh=+b.dataset.k;wr('speed',speedKmh);renderRoutes()});
 $('rClear').onclick=()=>{route=[];saveRoute()};
 $('rGo').onclick=()=>{
-  if(route.length<2){toast('Add at least 2 stops');return}
+  if(route.length<2){toast(t('minTwoStops'));return}
   A.route(JSON.stringify(route.map(p=>({lat:p.lat,lon:p.lon}))),speedKmh/3.6);
   lastCmd=Date.now();sess={active:true,lat:route[0].lat,lon:route[0].lon,moving:true};
   renderSess();setTab('map');map.flyTo([route[0].lat,route[0].lon],15,{duration:.8});setTimeout(verify,1600);
 };
 
+/* ---------- settings ---------- */
+document.querySelectorAll('#segLang button').forEach(b=>b.onclick=()=>setLang(b.dataset.l,true));
 document.querySelectorAll('#segStyle button').forEach(b=>b.onclick=()=>setStyle(b.dataset.s));
 $('btnDev').onclick=()=>A.openDev();
-let wipeT=0;
 $('btnWipe').onclick=function(){
   const b=this;
-  if(Date.now()-wipeT<3000){places=[];savePlaces();wipeT=0;b.textContent='Delete all saved places';if(sel)select(sel.lat,sel.lon,'Selected point');toast('All places deleted')}
-  else{wipeT=Date.now();b.textContent='Tap again to confirm';setTimeout(()=>{b.textContent='Delete all saved places'},3000)}
+  if(Date.now()-wipeT<3000){
+    places=[];savePlaces();wipeT=0;b.textContent=t('wipePlaces');
+    if(sel)select(sel.lat,sel.lon,t('selectedPoint'));
+    toast(t('allDeleted'));
+  }else{
+    wipeT=Date.now();b.textContent=t('wipeConfirm');
+    setTimeout(()=>{if(Date.now()-wipeT>=3000)b.textContent=t('wipePlaces')},3000);
+  }
 };
 
-function setTab(t){
-  tab=t;
-  document.querySelectorAll('.page').forEach(p=>p.classList.toggle('on',p.id==='pg-'+t));
-  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
-  $('top').style.display=t==='map'?'':'none';
-  $('bottom').style.display=t==='map'?'':'none';
+/* ---------- tabs & back ---------- */
+function setTab(tName){
+  tab=tName;
+  document.querySelectorAll('.page').forEach(p=>p.classList.toggle('on',p.id==='pg-'+tName));
+  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===tName));
+  $('top').style.display=tName==='map'?'':'none';
+  $('bottom').style.display=tName==='map'?'':'none';
   hideRes();
-  if(t==='map')setTimeout(()=>map.invalidateSize(),50);
+  if(tName==='map')setTimeout(()=>map.invalidateSize(),50);
 }
 document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>setTab(b.dataset.t));
 window.onBack=function(){
@@ -779,7 +928,10 @@ window.onBack=function(){
   return false;
 };
 
-setStyle(style);renderFav();renderPop();renderWp();renderRoutes();renderSess();setTab('map');
+/* ---------- init ---------- */
+setStyle(style);
+applyLang();
+setTab('map');
 })();
 </script>
 </body>

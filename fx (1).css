@@ -1,0 +1,209 @@
+/* LiveLoc Mock - fx.css : Liquid Glass motion layer (caricato dopo index.html) */
+:root{
+  --spr:cubic-bezier(.34,1.56,.64,1);
+  --spr2:cubic-bezier(.22,1.25,.36,1);
+  --ease:cubic-bezier(.2,.9,.25,1);
+  --ease-in:cubic-bezier(.5,0,.8,.4);
+}
+@supports (transition-timing-function:linear(0,1)){
+  :root{
+    --spr:linear(0,0.06,0.209,0.402,0.603,0.787,0.938,1.049,1.12,1.156,1.162,1.149,1.122,1.09,1.057,1.028,1.005,0.989,0.979,0.974,0.974,0.977,0.981,0.987,0.992,0.996,1,1.002,1.004,1.004,1.004,1.004,1.003,1.002,1.001,1);
+    --spr2:linear(0,0.042,0.145,0.277,0.419,0.554,0.676,0.778,0.861,0.925,0.971,1.003,1.023,1.034,1.038,1.038,1.035,1.03,1.025,1.019,1.014,1.01,1.007,1.004,1.002,1,0.999,0.999,0.999,0.999,0.999,0.999,0.999,0.999,0.999,1);
+  }
+}
+html,body{overscroll-behavior:none}
+
+/* ---------- pressione "gelatina" ---------- */
+button{transition:transform .55s var(--spr),background .25s ease,box-shadow .25s ease,opacity .25s ease,color .25s ease}
+button:active{transform:scale(.93);transition:transform .12s ease-out,background .25s ease,box-shadow .25s ease}
+#tabs button:active{transform:none}
+
+/* ---------- riflesso speculare che segue il dito ---------- */
+.card,.sq,.search,.fav,.pop,.btn,.go,.tp,.sq2,.ghost,.ic,.real,.mb{position:relative}
+.card::after,.sq::after,.search::after,.fav::after,.pop::after,.btn::after,.go::after,.tp::after,.sq2::after,.ghost::after,.ic::after,.real::after,.mb::after{
+  content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+  opacity:var(--hl,0);transition:opacity .5s ease;
+  background:radial-gradient(circle at var(--mx,50%) var(--my,50%),rgba(255,255,255,.4),rgba(255,255,255,.09) 38%,transparent 62%)
+}
+
+/* ---------- logo e puntini che respirano ---------- */
+.logo{position:relative;overflow:hidden}
+.logo::after{content:"";position:absolute;top:-30%;bottom:-30%;left:0;width:40%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.8),transparent);transform:translateX(-160%) skewX(-18deg);animation:fxGlint 6s ease-in-out infinite}
+@keyframes fxGlint{0%,68%{transform:translateX(-160%) skewX(-18deg)}100%{transform:translateX(340%) skewX(-18deg)}}
+.pill i,.dot{animation:fxBreath 2.2s ease-in-out infinite}
+@keyframes fxBreath{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.25);opacity:.7}}
+
+/* ---------- barra in alto: morphing ---------- */
+.brand span{display:inline-block;max-width:170px;overflow:hidden;vertical-align:middle;transition:max-width .6s var(--spr2),opacity .35s ease,transform .6s var(--spr2)}
+#top.act .brand span{display:inline-block;max-width:0;opacity:0;transform:translateX(-10px)}
+.brand{gap:9px;transition:gap .5s var(--spr2)}
+#top.act .brand{gap:0}
+#pill{max-width:230px;overflow:hidden;transition:max-width .65s var(--spr2),padding .5s var(--ease),margin .5s var(--ease),opacity .35s ease,transform .65s var(--spr)}
+#pill.hide{display:flex!important;max-width:0;padding-left:0;padding-right:0;margin-left:-8px;border-width:0;opacity:0;transform:scale(.55);pointer-events:none}
+#qx{transition:width .4s var(--spr2),margin .4s var(--ease),opacity .25s ease,transform .5s var(--spr)}
+#qx.hide{display:inline-flex!important;width:0;margin-left:-10px;overflow:hidden;opacity:0;transform:scale(.3) rotate(-90deg);pointer-events:none}
+.search{transition:transform .6s var(--spr),box-shadow .3s ease,border-color .3s ease}
+.search:focus-within{transform:scale(1.025)}
+#top[style*="none"],#bottom[style*="none"]{opacity:0;visibility:hidden;pointer-events:none;transition:opacity .25s ease,transform .35s var(--ease-in),visibility 0s linear .35s}
+#top[style*="none"]{display:block!important;transform:translateY(-18px)}
+#bottom[style*="none"]{display:flex!important;transform:translateY(26px)}
+#top,#bottom{transition:opacity .4s ease,transform .7s var(--spr2),visibility 0s}
+
+/* ---------- risultati ricerca ---------- */
+#results{transform-origin:50% 0;transition:opacity .25s ease,transform .35s var(--ease),visibility 0s linear .3s}
+#results.hide{display:block!important;position:absolute;left:14px;right:14px;opacity:0;visibility:hidden;pointer-events:none;transform:translateY(-10px) scale(.96)}
+#results:not(.hide){animation:fxDrop .55s var(--spr2) backwards}
+@keyframes fxDrop{from{opacity:0;transform:translateY(-14px) scale(.96)}}
+#results:not(.hide) .r{animation:fxIn .45s var(--ease) backwards}
+#results .r:nth-child(2){animation-delay:.05s}
+#results .r:nth-child(3){animation-delay:.1s}
+#results .r:nth-child(4){animation-delay:.15s}
+#results .r:nth-child(5){animation-delay:.2s}
+#results .r:nth-child(6){animation-delay:.25s}
+@keyframes fxIn{from{opacity:0;transform:translate3d(0,20px,0) scale(.97)}to{opacity:1;transform:none}}
+
+/* ---------- schede in basso: entrata/uscita liquida ---------- */
+#sel,#sess{transition:margin-bottom .6s var(--ease)}
+#sel:not(.hide),#sess:not(.hide){animation:fxCardIn .75s var(--ease) backwards}
+@keyframes fxCardIn{from{opacity:0;transform:translateY(40px) scale(.93)}to{opacity:1;transform:none}}
+#sel.hide,#sess.hide{
+  display:block!important;visibility:hidden;pointer-events:none;opacity:0;
+  transform:translateY(36px) scale(.94);
+  margin-bottom:calc(-1 * (var(--h,150px) + 10px));
+  transition:margin-bottom .5s var(--ease),opacity .3s ease,transform .45s var(--ease-in),visibility 0s linear .5s
+}
+#sessS{max-height:26px;transition:max-height .4s var(--ease),opacity .3s ease,margin .4s var(--ease)}
+#sessS.hide{display:block!important;max-height:0;opacity:0;margin:0;overflow:hidden}
+
+/* ---------- pagine: transizioni direzionali ---------- */
+.page{
+  display:block;visibility:hidden;opacity:0;pointer-events:none;isolation:isolate;contain:layout paint style;
+  transform:translate3d(calc(var(--dir,1) * 34px),0,0) scale(.985);
+  transition:opacity .35s ease,transform .6s var(--spr2),visibility 0s linear .6s
+}
+.page.on{visibility:visible;opacity:1;pointer-events:auto;transform:none;transition:opacity .4s ease,transform .75s var(--spr2),visibility 0s}
+.page.fx-leave{transform:translate3d(calc(var(--dir,1) * -34px),0,0) scale(.985)}
+.page.fx-enter>h1,.page.fx-enter>h2,.page.fx-enter>p,.page.fx-enter>.btn,.page.fx-enter>.seg,.page.fx-enter>.chips,.page.fx-enter>.card{
+  animation:fxIn .7s var(--ease) backwards;animation-delay:calc(var(--i,0) * 45ms)
+}
+.page.fx-enter .fav,.page.fx-enter .pop,.page.fx-enter .empty{
+  animation:fxIn .65s var(--ease) backwards;animation-delay:calc(var(--j,0) * 42ms + 150ms)
+}
+
+/* ---------- barra inferiore: lente liquida ---------- */
+#tabs{touch-action:none;transition:left .45s var(--spr2),right .45s var(--spr2),height .4s var(--spr2),bottom .4s var(--spr2)}
+#tabs button{position:relative;z-index:1;-webkit-user-select:none;user-select:none}
+#tabs button.on{background:none;border:0;box-shadow:none;color:#fff}
+#tabs button svg{transition:transform .6s var(--spr),color .3s ease,filter .3s ease}
+#tabs button.on svg{transform:translateY(-1px) scale(1.08)}
+#tabs button.on svg{animation:fxIcon .75s var(--spr)}
+@keyframes fxIcon{from{transform:translateY(4px) scale(.7)}}
+#tabs button>span:last-child{display:block;max-height:16px;transition:opacity .3s ease,max-height .4s var(--ease),transform .5s var(--spr)}
+#tabs.mini{left:64px;right:64px;height:54px;bottom:12px}
+#tabs.mini button{gap:0}
+#tabs.mini button>span:last-child{opacity:0;max-height:0;transform:scale(.6)}
+#tabs.mini svg{width:22px;height:22px}
+#fxSel{
+  position:absolute;left:0;top:0;z-index:0;pointer-events:none;width:80px;height:58px;
+  border-radius:999px;will-change:transform;opacity:0;transition:opacity .35s ease;
+  background:linear-gradient(180deg,rgba(255,255,255,.22),rgba(255,255,255,.09));
+  border:1px solid rgba(255,255,255,.36);
+  box-shadow:inset 0 1.5px 1px rgba(255,255,255,.5),inset 0 -1px 2px rgba(255,255,255,.12),0 4px 14px rgba(0,0,0,.25)
+}
+#fxSel.ready{opacity:1}
+#fxLens{
+  position:fixed;left:0;top:0;z-index:905;pointer-events:none;width:110px;height:66px;
+  border-radius:999px;transform-origin:50% 50%;will-change:transform,opacity;opacity:0;
+  background:radial-gradient(120% 140% at 28% 0%,rgba(255,255,255,calc(.14 + var(--g,0) * .06)),rgba(255,255,255,0) 58%),linear-gradient(180deg,rgba(255,255,255,.05),rgba(0,0,0,.2));
+  border:1.2px solid rgba(255,255,255,.58);
+  box-shadow:inset 0 1.5px 1px rgba(255,255,255,.6),inset 0 -1.5px 1px rgba(255,255,255,.2),0 10px 28px rgba(0,0,0,.4);
+  -webkit-backdrop-filter:brightness(.86) saturate(1.3) blur(.3px);backdrop-filter:brightness(.86) saturate(1.3) blur(.3px)
+}
+
+/* ---------- selettori segmentati con pallina liquida ---------- */
+.seg{position:relative;isolation:isolate}
+.seg button{position:relative;z-index:1;transition:color .3s ease}
+.seg button.on{background:none;border:0;box-shadow:none;color:#111}
+.fx-thumb{
+  position:absolute;z-index:0;top:4px;bottom:4px;left:0;border-radius:999px;pointer-events:none;
+  background:linear-gradient(145deg,#fff57a,var(--y) 58%,#dfb800);
+  border:1px solid rgba(255,255,255,.55);
+  box-shadow:0 4px 14px rgba(255,230,0,.3),inset 0 1.5px 1px rgba(255,255,255,.75);
+  transition:transform .7s var(--spr),width .5s var(--spr2)
+}
+.chips button{transition:transform .55s var(--spr),border-color .3s ease,background .3s ease,color .3s ease,box-shadow .3s ease}
+
+/* ---------- interruttori ---------- */
+.fx-card{display:block}
+.fx-row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:8px 0}
+.fx-row+.fx-row{border-top:1px solid rgba(255,255,255,.12)}
+.fx-note{margin:6px 0 0;color:rgba(255,255,255,.55);font-size:12px}
+.fx-sw{position:relative;width:54px;height:32px;border-radius:999px;flex:none;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.28);box-shadow:inset 0 1px 2px rgba(0,0,0,.35);transition:background .35s ease,border-color .35s ease}
+.fx-sw i{position:absolute;top:2px;left:2px;width:26px;height:26px;border-radius:50%;background:linear-gradient(145deg,#fff,#e6e8f2);box-shadow:0 3px 8px rgba(0,0,0,.4),inset 0 1px 1px #fff;transition:transform .65s var(--spr),width .3s ease}
+.fx-sw:active i{width:32px}
+.fx-sw.on{background:linear-gradient(145deg,#fff57a,var(--y) 60%,#dfb800);border-color:rgba(255,255,255,.55)}
+.fx-sw.on i{transform:translateX(22px)}
+.fx-sw.on:active i{transform:translateX(16px)}
+
+/* ---------- finestre (sheet) ---------- */
+#modal{display:flex;visibility:hidden;opacity:0;transition:opacity .35s ease,visibility 0s linear .55s}
+#modal.on{visibility:visible;opacity:1;transition:opacity .35s ease,visibility 0s}
+.sheet{transform:translate3d(0,105%,0);transition:transform .5s var(--ease-in)}
+#modal.on .sheet{transform:none;transition:transform .85s var(--spr2)}
+.sheet::before{content:"";display:block;width:40px;height:5px;border-radius:3px;background:rgba(255,255,255,.4);margin:-8px auto 14px}
+
+/* ---------- toast elastico ---------- */
+#toast{transform:translate(-50%,-30px) scale(.8);transition:opacity .25s ease,transform .75s var(--spr)}
+#toast.on{transform:translate(-50%,0) scale(1)}
+
+/* ---------- marker sulla mappa ---------- */
+.fx-drop{transform-origin:50% 100%;animation:fxPin .85s both}
+@keyframes fxPin{
+  0%{opacity:0;transform:translateY(-90px) scale(.9,1.12)}
+  38%{opacity:1;transform:translateY(0) scale(1.14,.82)}
+  58%{transform:translateY(-14px) scale(.94,1.07)}
+  78%{transform:translateY(0) scale(1.04,.96)}
+  100%{opacity:1;transform:none}
+}
+.fx-ring{position:absolute;left:18px;top:40px;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;border:2px solid rgba(255,230,0,.9);pointer-events:none;animation:fxRing .95s .3s cubic-bezier(.1,.7,.2,1) both}
+@keyframes fxRing{from{transform:scale(.4);opacity:.95}to{transform:scale(5.5);opacity:0}}
+.fx-warp{position:absolute;left:12px;top:12px;width:24px;height:24px;margin:-12px 0 0 -12px;border-radius:50%;border:3px solid #ffe600;box-shadow:0 0 18px rgba(255,230,0,.8);pointer-events:none;animation:fxWarp 1.2s cubic-bezier(.1,.7,.2,1) both}
+@keyframes fxWarp{from{transform:scale(.3);opacity:1}to{transform:scale(12);opacity:0}}
+.fx-flash{position:fixed;inset:0;z-index:600;pointer-events:none;background:radial-gradient(circle at var(--fx,50%) var(--fy,50%),rgba(255,230,0,.3),transparent 46%);animation:fxFlash .9s ease-out both}
+@keyframes fxFlash{from{opacity:1}to{opacity:0}}
+.wp{animation:fxPop .65s var(--spr) backwards}
+@keyframes fxPop{from{transform:scale(0);opacity:0}}
+
+/* ---------- accessibilita' e modalita' leggera ---------- */
+body.fx-reduce *,body.fx-reduce *::before,body.fx-reduce *::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;transition-delay:0s!important}
+body.fx-lite{--lg-filter:blur(6px) saturate(140%)}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;transition-delay:0s!important}
+}
+
+/* ---------- prestazioni ---------- */
+/* oscuramento della mappa satellitare: ora e' l'opacita' del livello (nessun filtro per frame) */
+#map.tint .leaflet-tile-pane{filter:none}
+/* nelle pagine lo sfondo e' piatto: il blur non si vede, quindi niente backdrop-filter */
+.page .fav,.page .pop,.page .card,.page .btn,.page .seg,.page .chips button,.page h2 span,.page .empty,.page .fx-card{-webkit-backdrop-filter:none;backdrop-filter:none}
+/* durante spostamento/zoom della mappa il vetro diventa piatto: niente blur ricalcolato a ogni frame */
+body.fx-moving .sq,body.fx-moving .search,body.fx-moving .pill,body.fx-moving #sel,body.fx-moving #sess,body.fx-moving #results,body.fx-moving #tabs,body.fx-moving .leaflet-control-attribution,
+body.fx-flat .sq,body.fx-flat .search,body.fx-flat .pill,body.fx-flat #sel,body.fx-flat #sess,body.fx-flat #results,body.fx-flat #tabs,body.fx-flat .card,body.fx-flat .sheet,body.fx-flat .leaflet-control-attribution{
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;background-color:rgba(14,16,24,.64)
+}
+body.fx-flat *{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+body.fx-flat #fxLens{-webkit-backdrop-filter:brightness(.86) saturate(1.3)!important;backdrop-filter:brightness(.86) saturate(1.3)!important}
+body.fx-moving .logo::after,body.fx-moving .pill i,body.fx-moving .dot,body.fx-lite .logo::after,body.fx-lite .pill i,body.fx-lite .dot,body.fx-lite .me::after,body.fx-lite .fx-me-real::after{animation-play-state:paused}
+body.fx-lite .fx-me-real::after,body.fx-lite .me::after{animation:none}
+
+/* ---------- omino: la tua posizione reale (visibile solo nell'app) ---------- */
+.fx-me-real{position:relative;width:34px;height:34px;border-radius:50%;background:#0a84ff;border:2.5px solid #fff;box-shadow:0 2px 10px rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;transition:background .4s ease,opacity .4s ease}
+.fx-me-real svg{width:20px;height:20px;fill:#fff}
+.fx-me-real::after{content:"";position:absolute;inset:-6px;border-radius:50%;border:2px solid rgba(10,132,255,.55);animation:fxRealPulse 2.6s ease-out infinite}
+@keyframes fxRealPulse{from{transform:scale(.7);opacity:.9}to{transform:scale(1.9);opacity:0}}
+.fx-me-real.fx-stale{background:#6b7a96;opacity:.92}
+.fx-me-real.fx-stale::after{animation:none;border-style:dashed;opacity:.7}
+
+/* ---------- campi chiave API ---------- */
+.fx-lbl{display:block;margin:12px 0 6px;font-size:13px;font-weight:600;color:rgba(255,255,255,.8)}
+.fx-inp{width:100%;height:46px;border-radius:14px;border:1px solid var(--lg-border);background:rgba(255,255,255,.08);color:#fff;padding:0 14px;font-size:15px;outline:0;margin-bottom:2px}

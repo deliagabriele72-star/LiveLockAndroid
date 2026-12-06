@@ -108,7 +108,7 @@ body.fx-lite .page::before{display:none}
 #tabs button{position:relative;z-index:1;-webkit-user-select:none;user-select:none}
 #tabs button.on{background:none;border:0;box-shadow:none;color:#fff}
 #tabs button svg{transition:transform .6s var(--spr),color .3s ease,filter .3s ease}
-#tabs button.on svg,#tabs button.hov svg{transform:translateY(-1px) scale(1.14)}
+#tabs button.on svg{transform:translateY(-1px) scale(1.08)}
 #tabs button.on svg{animation:fxIcon .75s var(--spr)}
 @keyframes fxIcon{from{transform:translateY(4px) scale(.7)}}
 #tabs button>span:last-child{display:block;max-height:16px;transition:opacity .3s ease,max-height .4s var(--ease),transform .5s var(--spr)}
@@ -116,19 +116,21 @@ body.fx-lite .page::before{display:none}
 #tabs.mini button{gap:0}
 #tabs.mini button>span:last-child{opacity:0;max-height:0;transform:scale(.6)}
 #tabs.mini svg{width:22px;height:22px}
-#fxLens{
-  position:fixed;left:0;top:0;z-index:905;pointer-events:none;width:80px;height:58px;
-  border-radius:999px;transform-origin:50% 50%;will-change:transform;opacity:0;transition:opacity .35s ease;
-  background:linear-gradient(150deg,rgba(255,255,255,calc(.3 + var(--g,0) * .14)),rgba(255,255,255,calc(.06 + var(--g,0) * .05)) 52%,rgba(255,230,0,calc(.2 + var(--g,0) * .08)));
-  border:1px solid rgba(255,255,255,.55);
-  box-shadow:inset 0 2px 2px rgba(255,255,255,.75),inset 0 -2px 3px rgba(255,255,255,.3),inset 0 0 16px rgba(255,255,255,.14),0 10px 26px rgba(0,0,0,.34);
-  -webkit-backdrop-filter:blur(.4px) saturate(190%) brightness(1.1);backdrop-filter:blur(.4px) saturate(190%) brightness(1.1)
+#fxSel{
+  position:absolute;left:0;top:0;z-index:0;pointer-events:none;width:80px;height:58px;
+  border-radius:999px;will-change:transform;opacity:0;transition:opacity .35s ease;
+  background:linear-gradient(180deg,rgba(255,255,255,.22),rgba(255,255,255,.09));
+  border:1px solid rgba(255,255,255,.36);
+  box-shadow:inset 0 1.5px 1px rgba(255,255,255,.5),inset 0 -1px 2px rgba(255,255,255,.12),0 4px 14px rgba(0,0,0,.25)
 }
-#fxLens.ready{opacity:1}
-#fxLens i{
-  position:absolute;inset:0;border-radius:inherit;opacity:.6;
-  background:linear-gradient(105deg,transparent 28%,rgba(255,255,255,.55) 48%,transparent 66%);
-  background-size:300% 100%;background-position:calc(50% + var(--shine,0) * 45% + var(--tilt,0) * 30%) 50%
+#fxSel.ready{opacity:1}
+#fxLens{
+  position:fixed;left:0;top:0;z-index:905;pointer-events:none;width:110px;height:66px;
+  border-radius:999px;transform-origin:50% 50%;will-change:transform,opacity;opacity:0;
+  background:radial-gradient(120% 140% at 28% 0%,rgba(255,255,255,calc(.14 + var(--g,0) * .06)),rgba(255,255,255,0) 58%),linear-gradient(180deg,rgba(255,255,255,.05),rgba(0,0,0,.2));
+  border:1.2px solid rgba(255,255,255,.58);
+  box-shadow:inset 0 1.5px 1px rgba(255,255,255,.6),inset 0 -1.5px 1px rgba(255,255,255,.2),0 10px 28px rgba(0,0,0,.4);
+  -webkit-backdrop-filter:brightness(.86) saturate(1.3) blur(.3px);backdrop-filter:brightness(.86) saturate(1.3) blur(.3px)
 }
 
 /* ---------- selettori segmentati con pallina liquida ---------- */

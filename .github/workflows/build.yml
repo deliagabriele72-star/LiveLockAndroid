@@ -21,7 +21,7 @@ jobs:
           gradle-version: 8.7
       - name: Create project files
         run: |
-          mkdir -p app/src/main/java/com/example/livelocmock app/src/main/assets
+          mkdir -p app/src/main/java/com/example/livelocmock app/src/main/assets app/src/main/res/drawable-nodpi app/src/main/res/drawable app/src/main/res/mipmap-anydpi-v26
           cat > settings.gradle.kts <<'__EOF__'
           pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
           dependencyResolutionManagement { repositories { google(); mavenCentral() } }
@@ -74,17 +74,85 @@ jobs:
               <application
                   android:label="LiveLoc Mock"
                   android:hardwareAccelerated="true"
+                  android:icon="@mipmap/ic_launcher_sun"
                   android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
                   <activity
                       android:name=".MainActivity"
                       android:exported="true"
                       android:screenOrientation="portrait"
-                      android:windowSoftInputMode="adjustResize">
+                      android:windowSoftInputMode="adjustResize" />
+                  <activity-alias
+                      android:name=".IconSun"
+                      android:enabled="true"
+                      android:exported="true"
+                      android:icon="@mipmap/ic_launcher_sun"
+                      android:label="LiveLoc Mock"
+                      android:targetActivity=".MainActivity">
                       <intent-filter>
                           <action android:name="android.intent.action.MAIN" />
                           <category android:name="android.intent.category.LAUNCHER" />
                       </intent-filter>
-                  </activity>
+                  </activity-alias>
+                  <activity-alias
+                      android:name=".IconNight"
+                      android:enabled="false"
+                      android:exported="true"
+                      android:icon="@mipmap/ic_launcher_night"
+                      android:label="LiveLoc Mock"
+                      android:targetActivity=".MainActivity">
+                      <intent-filter>
+                          <action android:name="android.intent.action.MAIN" />
+                          <category android:name="android.intent.category.LAUNCHER" />
+                      </intent-filter>
+                  </activity-alias>
+                  <activity-alias
+                      android:name=".IconSnow"
+                      android:enabled="false"
+                      android:exported="true"
+                      android:icon="@mipmap/ic_launcher_snow"
+                      android:label="LiveLoc Mock"
+                      android:targetActivity=".MainActivity">
+                      <intent-filter>
+                          <action android:name="android.intent.action.MAIN" />
+                          <category android:name="android.intent.category.LAUNCHER" />
+                      </intent-filter>
+                  </activity-alias>
+                  <activity-alias
+                      android:name=".IconXmas"
+                      android:enabled="false"
+                      android:exported="true"
+                      android:icon="@mipmap/ic_launcher_xmas"
+                      android:label="LiveLoc Mock"
+                      android:targetActivity=".MainActivity">
+                      <intent-filter>
+                          <action android:name="android.intent.action.MAIN" />
+                          <category android:name="android.intent.category.LAUNCHER" />
+                      </intent-filter>
+                  </activity-alias>
+                  <activity-alias
+                      android:name=".IconGlow"
+                      android:enabled="false"
+                      android:exported="true"
+                      android:icon="@mipmap/ic_launcher_glow"
+                      android:label="LiveLoc Mock"
+                      android:targetActivity=".MainActivity">
+                      <intent-filter>
+                          <action android:name="android.intent.action.MAIN" />
+                          <category android:name="android.intent.category.LAUNCHER" />
+                      </intent-filter>
+                  </activity-alias>
+                  <activity-alias
+                      android:name=".IconCrystal"
+                      android:enabled="false"
+                      android:exported="true"
+                      android:icon="@mipmap/ic_launcher_crystal"
+                      android:label="LiveLoc Mock"
+                      android:targetActivity=".MainActivity">
+                      <intent-filter>
+                          <action android:name="android.intent.action.MAIN" />
+                          <category android:name="android.intent.category.LAUNCHER" />
+                      </intent-filter>
+                  </activity-alias>
                   <service
                       android:name=".MockService"
                       android:exported="false"
@@ -98,8 +166,10 @@ jobs:
           import android.Manifest
           import android.annotation.SuppressLint
           import android.app.Activity
+          import android.content.ComponentName
           import android.content.Context
           import android.content.Intent
+          import android.content.pm.PackageManager
           import android.graphics.Color
           import android.location.Location
           import android.location.LocationListener
@@ -216,6 +286,8 @@ jobs:
                                   name.endsWith(".html") -> "text/html"
                                   name.endsWith(".js") -> "application/javascript"
                                   name.endsWith(".css") -> "text/css"
+                                  name.endsWith(".jpg") -> "image/jpeg"
+                                  name.endsWith(".png") -> "image/png"
                                   else -> "application/octet-stream"
                               }
                               if (name == "index.html") {
@@ -223,7 +295,7 @@ jobs:
                                   val patched = raw
                                       .replaceFirst("leaflet.js\"></script>", "leaflet.js\"></script><script src=\"fx-pre.js\"></script>")
                                       .replaceFirst("</head>", "<link rel=\"stylesheet\" href=\"fx.css\"></head>")
-                                      .replaceFirst("</body>", "<script src=\"fx.js\"></script></body>")
+                                      .replaceFirst("</body>", "<script src=\"fx.js\"></script><script src=\"fx-icons.js\"></script></body>")
                                   WebResourceResponse(mime, "utf-8", ByteArrayInputStream(patched.toByteArray(Charsets.UTF_8)))
                               } else {
                                   WebResourceResponse(mime, "utf-8", assets.open(name))
@@ -328,6 +400,38 @@ jobs:
                               else -> if (Build.VERSION.SDK_INT >= 30) HapticFeedbackConstants.CONFIRM else HapticFeedbackConstants.CONTEXT_CLICK
                           }
                           web.performHapticFeedback(c)
+                      }
+                  }
+
+                  private val iconKeys = listOf("sun", "night", "snow", "xmas", "glow", "crystal")
+
+                  private fun aliasOf(k: String): ComponentName =
+                      ComponentName(this@MainActivity, "com.example.livelocmock.Icon" + k.substring(0, 1).uppercase() + k.substring(1))
+
+                  @JavascriptInterface
+                  fun getLauncherIcon(): String {
+                      val pm = packageManager
+                      for (k in iconKeys) {
+                          try {
+                              if (pm.getComponentEnabledSetting(aliasOf(k)) == PackageManager.COMPONENT_ENABLED_STATE_ENABLED) return k
+                          } catch (e: Exception) {
+                          }
+                      }
+                      return "sun"
+                  }
+
+                  @JavascriptInterface
+                  fun setLauncherIcon(key: String) {
+                      if (!iconKeys.contains(key)) return
+                      val pm = packageManager
+                      try {
+                          pm.setComponentEnabledSetting(aliasOf(key), PackageManager.COMPONENT_ENABLED_STATE_ENABLED, PackageManager.DONT_KILL_APP)
+                          for (k in iconKeys) {
+                              if (k != key) {
+                                  pm.setComponentEnabledSetting(aliasOf(k), PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.DONT_KILL_APP)
+                              }
+                          }
+                      } catch (e: Exception) {
                       }
                   }
 
@@ -541,7 +645,24 @@ jobs:
               override fun onBind(intent: Intent?): IBinder? = null
           }
           __EOF__
-          cp index.html fx.css fx.js fx-pre.js app/src/main/assets/
+          cat > app/src/main/res/drawable/ic_bg.xml <<'__EOF__'
+          <?xml version="1.0" encoding="utf-8"?>
+          <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+              <solid android:color="#0B0B0E" />
+          </shape>
+          __EOF__
+          for k in sun night snow xmas glow crystal; do
+          cat > app/src/main/res/mipmap-anydpi-v26/ic_launcher_$k.xml <<XML
+          <?xml version="1.0" encoding="utf-8"?>
+          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+              <background android:drawable="@drawable/ic_bg" />
+              <foreground android:drawable="@drawable/ic_$k" />
+          </adaptive-icon>
+          XML
+          done
+          cp ic_*.jpg app/src/main/assets/
+          cp ic_*.jpg app/src/main/res/drawable-nodpi/
+          cp index.html fx.css fx.js fx-pre.js fx-icons.js app/src/main/assets/
       - name: Build
         run: gradle assembleDebug --no-daemon
       - uses: actions/upload-artifact@v4
